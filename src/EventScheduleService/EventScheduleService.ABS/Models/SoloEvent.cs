@@ -14,6 +14,9 @@ public class SoloEvent
 
     [Column("category_id")]
     public Guid CategoryId { get; set; }
+    
+    [Column("subgroup_id")]
+    public Guid? SubgroupId { get; set; }
 
     [Column("title")] 
     [MaxLength(255)]

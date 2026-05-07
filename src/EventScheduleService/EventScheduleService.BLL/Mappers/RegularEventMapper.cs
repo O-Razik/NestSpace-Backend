@@ -1,6 +1,7 @@
 using EventScheduleService.ABS.Dtos;
 using EventScheduleService.ABS.IHelpers;
 using EventScheduleService.ABS.Models;
+using EventScheduleService.ABS.ValueObjects;
 
 namespace EventScheduleService.BLL.Mappers;
 
@@ -16,6 +17,8 @@ public class RegularEventMapper(
             Id = source.Id,
             SpaceId = source.SpaceId,
             CategoryId = source.CategoryId,
+            SubgroupId = source.SubgroupId,
+            TimeZone = source.TimeZone.Value,
             Title = source.Title,
             Description = source.Description,
             StartTime = source.StartTime,
@@ -33,6 +36,8 @@ public class RegularEventMapper(
             Id = dto.Id,
             SpaceId = dto.SpaceId,
             CategoryId = dto.CategoryId,
+            TimeZone = TimeZoneId.Create(dto.TimeZone),
+            SubgroupId = dto.SubgroupId,
             Title = dto.Title,
             Description = dto.Description,
             StartTime = dto.StartTime,
@@ -50,6 +55,8 @@ public class RegularEventMapper(
             Id = Guid.NewGuid(),
             SpaceId = createDto.SpaceId,
             CategoryId = createDto.CategoryId,
+            SubgroupId = createDto.SubgroupId,
+            TimeZone = TimeZoneId.Create(createDto.TimeZone),
             Title = createDto.Title,
             Description = createDto.Description,
             StartTime = createDto.StartTime,

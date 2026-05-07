@@ -9,6 +9,8 @@ public class SoloEventCreateDto
     
     public Guid CategoryId { get; set; } = Guid.Empty;
     
+    public Guid? SubgroupId { get; set; }
+    
     public string Title { get; set; } = string.Empty;
     
     public string Description { get; set; } = string.Empty;

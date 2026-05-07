@@ -1,4 +1,5 @@
 using EventScheduleService.ABS.Models;
+using EventScheduleService.ABS.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace EventScheduleService.DAL.Data;
@@ -23,6 +24,8 @@ public class EventScheduleDbContext : DbContext
     public DbSet<SoloEvent> SoloEvents { get; set; } = null!;
     
     public DbSet<RegularEvent> RegularEvents { get; set; } = null!;
+    
+    public DbSet<EventModerator> EventModerators { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,6 +71,10 @@ public class EventScheduleDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).HasMaxLength(255);
             entity.Property(e => e.Description).HasMaxLength(255);
+            entity.Property(e => e.StartDate).HasColumnType("timestamp with time zone");
+            entity.Property(e => e.EndDate).HasColumnType("timestamp with time zone");
+            entity.Property(e => e.IsYearly).HasColumnType("boolean");
+            entity.Property(e => e.SubgroupId).HasColumnType("uuid").IsRequired(false);
         });
         
         // enum Day
@@ -81,6 +88,17 @@ public class EventScheduleDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).HasMaxLength(255);
             entity.Property(e => e.Description).HasMaxLength(500);
+            entity.Property(e => e.StartTime).HasColumnType("time");
+            entity.Property(e => e.Duration).HasColumnType("time");
+            entity.Property(e => e.SubgroupId).HasColumnType("uuid").IsRequired(false);
+            
+            entity.Property(e => e.TimeZone)
+                .HasConversion<string>(
+                    v => v.ToString(),
+                    v => TimeZoneId.Create(v))
+                .HasMaxLength(100)
+                .IsRequired();
+
             entity.Property(e => e.Day)
                 .HasColumnType("day")
                 .HasConversion<int>()
@@ -94,6 +112,14 @@ public class EventScheduleDbContext : DbContext
                 .HasConversion<string>()
                 .HasConversion<Frequency>()
                 .IsRequired();
+        });
+        
+        // EventModerator
+        modelBuilder.Entity<EventModerator>(entity =>
+        {
+            entity.HasKey(e => new { e.SpaceId, e.UserId });
+            entity.Property(e => e.SpaceId).HasColumnType("uuid");
+            entity.Property(e => e.UserId).HasColumnType("uuid");
         });
 
         base.OnModelCreating(modelBuilder);

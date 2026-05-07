@@ -4,9 +4,7 @@ public interface IGetCurrentUser
 {
     Guid UserId();
     
-    string? Email { get; }
-    
-    string? Username { get; }
+    Task<Guid> EnsureModerator(Guid spaceId);
     
     bool IsAuthenticated { get; }
 }

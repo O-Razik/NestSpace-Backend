@@ -26,27 +26,19 @@ public class RegularEventRepository(EventScheduleDbContext context) : IRegularEv
 
     public async Task<RegularEvent> AddAsync(RegularEvent newRegularEvent)
     {
-        var regularEvent = new RegularEvent
+        if (newRegularEvent.Id != Guid.Empty)
         {
-            Id = newRegularEvent.Id == Guid.Empty ? Guid.NewGuid() : newRegularEvent.Id,
-            Title = newRegularEvent.Title,
-            Description = newRegularEvent.Description,
-            SpaceId = newRegularEvent.SpaceId,
-            Day = newRegularEvent.Day,
-            Frequency = newRegularEvent.Frequency,
-            CategoryId = newRegularEvent.CategoryId,
-            StartTime = newRegularEvent.StartTime,
-            Duration = newRegularEvent.Duration
-        };
+            newRegularEvent.Id = Guid.NewGuid();
+        }
         
-        foreach (var tag in regularEvent.Tags)
+        foreach (var tag in newRegularEvent.Tags)
         {
             context.Entry(tag).State = EntityState.Unchanged;
         }
         
-        context.RegularEvents.Add(regularEvent);
+        context.RegularEvents.Add(newRegularEvent);
         await context.SaveChangesAsync();
-        return regularEvent;
+        return newRegularEvent;
     }
 
     public async Task<RegularEvent?> UpdateAsync(RegularEvent updatedRegularEvent)

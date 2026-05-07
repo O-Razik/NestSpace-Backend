@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using EventScheduleService.ABS.ValueObjects;
 
 namespace EventScheduleService.ABS.Models;
 
@@ -21,6 +22,9 @@ public class RegularEvent
     [Column("event_id")]
     public Guid CategoryId { get; set; }
     
+    [Column("subgroup_id")]
+    public Guid? SubgroupId { get; set; }
+    
     [Column("title")]
     [MaxLength(255)]
     public string Title { get; set; } = string.Empty;
@@ -28,6 +32,9 @@ public class RegularEvent
     [Column("description")]
     [MaxLength(500)]
     public string Description { get; set; } = string.Empty;
+    
+    [Column("time_zone")]
+    public required TimeZoneId TimeZone { get; set; }
 
     [Column("start_time", TypeName = "time")]
     public TimeOnly StartTime { get; set; }

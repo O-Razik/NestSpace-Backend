@@ -7,6 +7,8 @@ public class RegularEventDto
     public Guid Id { get; init; }
     public Guid SpaceId { get; init; }
     public Guid CategoryId { get; init; }
+    public Guid? SubgroupId { get; init; }
+    public string TimeZone { get; set; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public TimeOnly StartTime { get; init; }
