@@ -13,7 +13,7 @@ public interface ISpaceRepository
     
     Task<Space?> GetByIdAsync(Guid spaceId);
     
-    Task<Space> CreateAsync(Guid creatorId, string name, IList<Guid> memberIds);
+    Task<Space> CreateAsync(Guid creatorId, string name, IList<Guid> memberIds, string? avatarUrl);
     
     Task<Space?> UpdateAsync(Space updatedSpace);
     

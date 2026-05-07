@@ -58,7 +58,11 @@ public class SpaceService(
             }
         }
 
-        var space = await spaceRepository.CreateAsync(creator.Id, createSpaceDto.Name, [..createSpaceDto.MemberIds]);
+        var space = await spaceRepository.CreateAsync(
+            creator.Id,
+            createSpaceDto.Name,
+            [..createSpaceDto.MemberIds],
+            createSpaceDto.AvatarUrl);
         
         var chatEvent = new ChatCreateEvent
         {

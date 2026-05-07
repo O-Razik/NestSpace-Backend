@@ -18,7 +18,7 @@ public class SpaceRepository(UserSpaceDbContext context) : ISpaceRepository
             .Include(s => s.Roles)
             .FirstOrDefaultAsync();
     }
-
+    
     public async Task<PagedResult<Space>> SearchAsync(SpaceFilter filter)
     {
         var query = context.Spaces.AsQueryable();
@@ -73,7 +73,7 @@ public class SpaceRepository(UserSpaceDbContext context) : ISpaceRepository
             .ToListAsync();
     }
 
-    public async Task<Space> CreateAsync(Guid creatorId, string name, IList<Guid> memberIds)
+    public async Task<Space> CreateAsync(Guid creatorId, string name, IList<Guid> memberIds, string? avatarUrl)
     {
         var ownerRoleId = Guid.NewGuid();
         var roleId = Guid.NewGuid();
@@ -82,6 +82,7 @@ public class SpaceRepository(UserSpaceDbContext context) : ISpaceRepository
         {
             Id = Guid.NewGuid(),
             Name = name,
+            AvatarUrl = avatarUrl,
             Roles =
             {
                 new SpaceRole
