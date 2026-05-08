@@ -1,9 +1,9 @@
 using ChatNotifyService.ABS.Exceptions;
 using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.IRepositories;
-using ChatNotifyService.ABS.Models;
+using ChatNotifyService.ABS.Models; // Ваш простір імен
 using ChatNotifyService.DAL.Data;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace ChatNotifyService.DAL.Repositories;
 
@@ -14,70 +14,78 @@ public class ChatMemberRepository(
 {
     public async Task<IEnumerable<ChatMember>> GetAllAsync(Guid chatId)
     {
-        var chatMembers = await context.ChatMembers
-            .Where(c => c.ChatId == chatId)
-            .ToListAsync();
+        // Знаходимо чат і повертаємо його масив Members.
+        // Проекція (Project) дозволяє не тягнути з бази повідомлення чи назву, а тільки учасників.
+        var members = await context.Chats
+            .Find(c => c.Id == chatId)
+            .Project(c => c.Members)
+            .FirstOrDefaultAsync();
 
-        return chatMembers;
+        return members ?? new List<ChatMember>();
     }
 
     public async Task<ChatMember?> GetByIdAsync(Guid chatId, Guid memberId)
     {
-        var chatMember = await context.ChatMembers
-            .Where(c => c.ChatId == chatId && c.MemberId == memberId)
+        var chat = await context.Chats
+            .Find(c => c.Id == chatId)
+            .Project(c => c.Members)
             .FirstOrDefaultAsync();
 
-        return chatMember;
+        // Шукаємо конкретного учасника вже в оперативній пам'яті (оскільки масив невеликий)
+        return chat?.FirstOrDefault(m => m.MemberId == memberId); // Або m.MemberId, залежить від вашої моделі
     }
 
-    public async Task<ChatMember> AddMemberToChatAsync(ChatMember addedMember)
+    public async Task<ChatMember> AddMemberToChatAsync(Guid chatId, ChatMember addedMember)
     {
-        var newMember = addedMember;
-        var exists = await context.Chats.AnyAsync(c => c.Id == newMember.ChatId);
-        if (!exists)
+        addedMember.JoinedAt = dateTimeProvider.UtcNow.DateTime;
+
+        // Оператор $push додає новий елемент у масив Members на рівні бази даних
+        var update = Builders<Chat>.Update.Push(c => c.Members, addedMember);
+
+        // Оновлюємо чат. Якщо чату не існує, MatchedCount буде 0
+        var result = await context.Chats.UpdateOneAsync(c => c.Id == chatId, update);
+
+        if (result.MatchedCount == 0)
         {
-            throw new NotFoundException($"Chat with id {newMember.ChatId} not found");
+            throw new NotFoundException($"Chat with id {chatId} not found");
         }
 
-        newMember.JoinedAt = dateTimeProvider.UtcNow.DateTime;
-        context.ChatMembers.Add(newMember);
-        await context.SaveChangesAsync();
-
-        return (await GetByIdAsync(addedMember.ChatId, addedMember.MemberId))!;
+        return addedMember;
     }
-
-    public async Task<ChatMember?> UpdateChatMemberAsync(ChatMember updatedMember)
-    {
-        var existingMember = await context.ChatMembers
-            .FirstOrDefaultAsync(cm =>
-                cm.ChatId == updatedMember.ChatId &&
-                cm.MemberId == updatedMember.MemberId);
-
-        if (existingMember == null)
-        {
-            throw new NotFoundException($"Chat member with ChatId {updatedMember.ChatId} and MemberId {updatedMember.MemberId} not found");
-        }
-
-        existingMember.PermissionLevel = updatedMember.PermissionLevel;
-
-        await context.SaveChangesAsync();
-
-        return existingMember;
-    }
-
     
+    public async Task<ChatMember?> UpdateChatMemberAsync(Guid chatId, Guid memberId, ChatMember updatedMember)
+    {
+        // Шукаємо чат, у якому є цей учасник
+        var filter = Builders<Chat>.Filter.And(
+            Builders<Chat>.Filter.Eq(c => c.Id, chatId),
+            Builders<Chat>.Filter.ElemMatch(c => c.Members, m => m.MemberId == memberId)
+        );
+
+        // Оператор $ (позиційний оператор) оновлює лише той елемент масиву, який знайшов ElemMatch.
+        // Ми використовуємо рядок "Members.$.PermissionLevel" для прямої вказівки базі.
+        var update = Builders<Chat>.Update
+            .Set("Members.$.PermissionLevel", updatedMember.PermissionLevel);
+
+        var options = new FindOneAndUpdateOptions<Chat>
+        {
+            ReturnDocument = ReturnDocument.After,
+            Projection = Builders<Chat>.Projection.Include(c => c.Members) // Повертаємо тільки масив
+        };
+
+        var updatedChat = await context.Chats.FindOneAndUpdateAsync(filter, update, options);
+
+        if (updatedChat == null)
+        {
+            throw new NotFoundException($"Chat member with ChatId {chatId} and MemberId {memberId} not found");
+        }
+
+        return updatedChat.Members.FirstOrDefault(m => m.MemberId == memberId);
+    }
+
     public async Task<bool> RemoveMemberFromChatAsync(Guid chatId, Guid memberId)
     {
-        var member = await context.ChatMembers
-            .FirstOrDefaultAsync(cm => cm.ChatId == chatId && cm.MemberId == memberId);
-
-        if (member == null)
-        {
-            return false;
-        }
-
-        context.ChatMembers.Remove(member);
-        await context.SaveChangesAsync();
-        return true;
+        var update = Builders<Chat>.Update.PullFilter(c => c.Members, m => m.MemberId == memberId);
+        var result = await context.Chats.UpdateOneAsync(c => c.Id == chatId, update);
+        return result.ModifiedCount > 0;
     }
 }

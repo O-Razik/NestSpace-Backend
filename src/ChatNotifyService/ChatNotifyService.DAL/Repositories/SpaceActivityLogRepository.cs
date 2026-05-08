@@ -1,7 +1,7 @@
 using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.DAL.Data;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace ChatNotifyService.DAL.Repositories;
 
@@ -9,25 +9,23 @@ public class SpaceActivityLogRepository(ChatNotifyDbContext context) : ISpaceAct
 {
     public async Task<IEnumerable<SpaceActivityLog>> GetActivityLogsBySpaceAsync(Guid spaceId, int page, int amount)
     {
-        return await context.SpaceActivityLogs.Where(log => log.SpaceId == spaceId)
-            .OrderByDescending(log => log.Timestamp)
+        return await context.ActivityLogs
+            .Find(log => log.SpaceId == spaceId)
+            .SortByDescending(log => log.Timestamp)
             .Skip((page - 1) * amount)
-            .Take(amount)
+            .Limit(amount)
             .ToListAsync();
     }
 
     public async Task<SpaceActivityLog> CreateActivityLogAsync(SpaceActivityLog newActivityLog)
     {
-        await context.SpaceActivityLogs.AddAsync(newActivityLog);
-        await context.SaveChangesAsync();
+        await context.ActivityLogs.InsertOneAsync(newActivityLog);
         return newActivityLog;
     }
 
     public async Task<bool> DeleteActivityLogsBySpaceIdAsync(Guid spaceId)
     {
-        var logs = context.SpaceActivityLogs.Where(log => log.SpaceId == spaceId);
-        context.SpaceActivityLogs.RemoveRange(logs);
-        var deleted = await context.SaveChangesAsync();
-        return deleted > 0;
+        var result = await context.ActivityLogs.DeleteManyAsync(log => log.SpaceId == spaceId);
+        return result.DeletedCount > 0;
     }
 }

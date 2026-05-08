@@ -1,8 +1,8 @@
 using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.IRepositories;
-using ChatNotifyService.ABS.Models;
+using ChatNotifyService.ABS.Models; // Або ваш оновлений простір імен
 using ChatNotifyService.DAL.Data;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace ChatNotifyService.DAL.Repositories;
 
@@ -13,83 +13,72 @@ public class MessageRepository(
     public async Task<IEnumerable<Message>> GetAllAsync(Guid chatId, int pageNumber, int pageSize)
     {
         return await dbContext.Messages
-            .Where(m => m.ChatId == chatId)
-            .OrderBy(m => m.SentAt)
+            .Find(m => m.ChatId == chatId)
+            .SortBy(m => m.CreatedAt) // Використовуємо CreatedAt з нашої моделі
             .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
+            .Limit(pageSize)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<Message>> GetRecentMessagesAsync(Guid chatId, int count = 20)
     {
         return await dbContext.Messages
-            .Where(m => m.ChatId == chatId)
-            .OrderByDescending(m => m.SentAt)
-            .Take(count)
+            .Find(m => m.ChatId == chatId)
+            .SortByDescending(m => m.CreatedAt)
+            .Limit(count)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<Message>> GetUnreadMessagesAsync(Guid chatId, Guid userId)
     {
-        var readIds = await dbContext.MessageReads
-            .Where(r => r.ReaderId == userId)
-            .Select(r => r.MessageId)
-            .ToListAsync();
-
+        // Шукаємо повідомлення в чаті, де в масиві ReadBy НЕМАЄ об'єкта з поточним UserId
         return await dbContext.Messages
-            .Where(m => m.ChatId == chatId && !readIds.Contains(m.Id))
+            .Find(m => m.ChatId == chatId && m.ReadBy.All(r => r.ReaderId != userId))
             .ToListAsync();
     }
 
     public async Task<Message?> GetByIdAsync(Guid messageId)
     {
+        // Include() більше не потрібен. Масив ReadBy завантажується автоматично як частина документа.
         return await dbContext.Messages
-            .Include(m => m.Sender)
-            .Include(m => m.Reads)
-            .FirstOrDefaultAsync(m => m.Id == messageId);
+            .Find(m => m.Id == messageId)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<Message> CreateAsync(Message message)
     {
-        await dbContext.Messages.AddAsync(message);
-        await dbContext.SaveChangesAsync();
-
+        // Миттєва вставка, SaveChanges не потрібен
+        await dbContext.Messages.InsertOneAsync(message);
         return message;
     }
 
     public async Task<Message?> UpdateAsync(Message updatedMessage)
     {
-        var existing = await dbContext.Messages
-            .FirstOrDefaultAsync(m => m.Id == updatedMessage.Id);
+        // Формуємо набір змін, оновлюючи тільки ті поля, які дійсно змінилися
+        var updateDefinition = Builders<Message>.Update
+            .Set(m => m.Content, updatedMessage.Content)
+            .Set(m => m.ModifiedAt, dateTimeProvider.UtcNow.DateTime)
+            .Set(m => m.IsEdited, true)
+            .Set(m => m.ReplyToMessageId, updatedMessage.ReplyToMessageId)
+            .Set(m => m.IsDeleted, updatedMessage.IsDeleted);
 
-        if (existing == null)
+        var options = new FindOneAndUpdateOptions<Message>
         {
-            return null;
-        }
+            // Повертаємо оновлений документ, а не його стару версію
+            ReturnDocument = ReturnDocument.After 
+        };
 
-
-        existing.Content = updatedMessage.Content;
-        existing.ModifiedAt = dateTimeProvider.UtcNow.DateTime;
-        existing.IsEdited = true;
-        existing.ReplyToMessageId = updatedMessage.ReplyToMessageId;
-        existing.IsDeleted = updatedMessage.IsDeleted;
-
-        await dbContext.SaveChangesAsync();
-        return existing;
+        // Атомарне оновлення в базі даних
+        return await dbContext.Messages.FindOneAndUpdateAsync(
+            m => m.Id == updatedMessage.Id, 
+            updateDefinition, 
+            options);
     }
 
     public async Task<bool> DeleteAsync(Guid messageId)
     {
-        var existing = await dbContext.Messages.FirstOrDefaultAsync(m => m.Id == messageId);
-
-        if (existing == null)
-        {
-            return false;
-        }
-
-        dbContext.Messages.Remove(existing);
-        await dbContext.SaveChangesAsync();
-
-        return true;
+        var result = await dbContext.Messages.DeleteOneAsync(m => m.Id == messageId);
+        
+        return result.DeletedCount > 0;
     }
 }

@@ -10,9 +10,9 @@ public interface IChatMemberRepository
 
     Task<ChatMember?> GetByIdAsync(Guid chatId, Guid memberId);
 
-    Task<ChatMember> AddMemberToChatAsync(ChatMember addedMember);
+    Task<ChatMember> AddMemberToChatAsync(Guid chatId, ChatMember addedMember);
     
-    Task<ChatMember?> UpdateChatMemberAsync(ChatMember updatedMember);
+    Task<ChatMember?> UpdateChatMemberAsync(Guid chatId, Guid memberId, ChatMember updatedMember);
     
     Task<bool> RemoveMemberFromChatAsync(Guid chatId, Guid memberId);
 }

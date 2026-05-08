@@ -1,41 +1,37 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace ChatNotifyService.ABS.Models;
 
 public class Message
 {
-    [Key]
-    [Column("message_id")]
-    public Guid Id { get; set; }
+    [BsonId]
+    [BsonRepresentation(BsonType.String)]
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-    [Column("chat_id")]
+    [BsonRepresentation(BsonType.String)]
     public Guid ChatId { get; set; }
 
-    [Column("sender_id")]
+    [BsonRepresentation(BsonType.String)]
     public Guid SenderId { get; set; }
 
-    [Column("content")]
-    [MaxLength(1000)]
-    public string Content { get; set; } = string.Empty;
+    public string Content { get; set; }
 
-    [Column("timestamp")]
-    public DateTime SentAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 
-    [Column("modified_at")]
+    [BsonIgnoreIfNull]
     public DateTime? ModifiedAt { get; set; }
 
-    [Column("is_edited")]
     public bool IsEdited { get; set; }
     
-    [Column("is_deleted")]
     public bool IsDeleted { get; set; }
 
+    [BsonRepresentation(BsonType.String)]
+    [BsonIgnoreIfNull]
     [Column("reply_to_message_id")]
     public Guid? ReplyToMessageId { get; set; }
-
-    [ForeignKey("SenderId")]
-    public ChatMember Sender { get; set; } = null!;
     
-    public ICollection<MessageRead> Reads { get; set; } = new List<MessageRead>();
+    public List<MessageRead> ReadBy { get; set; } = new();
 }
