@@ -1,3 +1,4 @@
+using ChatNotifyService.ABS.Enums;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -17,7 +18,7 @@ public class TaskItem
     public string Content { get; set; } = string.Empty;
 
     [BsonRepresentation(BsonType.String)]
-    public TaskStatus Status { get; set; } = TaskStatus.ToDo;
+    public WorkTaskStatus Status { get; set; } = WorkTaskStatus.ToDo;
 
     [BsonIgnoreIfNull]
     public DateTime? DueDate { get; set; }
@@ -35,11 +36,4 @@ public class SubTask
     public string Title { get; set; } = string.Empty;
 
     public bool IsCompleted { get; set; }
-}
-
-public enum TaskStatus
-{
-    ToDo = 0,
-    InProgress = 1,
-    Done = 2
 }

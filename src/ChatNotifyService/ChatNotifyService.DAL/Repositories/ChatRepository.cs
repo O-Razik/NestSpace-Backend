@@ -47,12 +47,21 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
             options);
     }
 
-    public async Task<bool> DeleteAsync(Chat chat)
-    {
-        var result = await context.Chats.DeleteOneAsync(c => c.Id == chat.Id);
-        return result.DeletedCount > 0;
+    public async Task<bool> DeleteAsync(Guid spaceId, Guid chatId)
+    {        
+        var chat = await context.Chats
+            .Find(c => c.Id == chatId && c.SpaceId == spaceId)
+            .FirstOrDefaultAsync();
+
+        if (chat != null)
+        {
+            var result = await context.Chats.DeleteOneAsync(c => c.Id == chat.Id);
+            return result.DeletedCount > 0;
+        }
+
+        return false;
     }
-    
+
     public async Task<bool> DeleteBySpaceIdAsync(Guid spaceId)
     {
         var result = await context.Chats.DeleteManyAsync(c => c.SpaceId == spaceId);

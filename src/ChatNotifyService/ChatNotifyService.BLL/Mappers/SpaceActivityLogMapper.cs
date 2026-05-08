@@ -1,15 +1,12 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
 
 namespace ChatNotifyService.BLL.Mappers;
 
-public class SpaceActivityLogMapper :
-    IMapper<SpaceActivityLog, SpaceActivityLogDto>,
-    ICreateMapper<SpaceActivityLog, SpaceActivityLogCreateDto>
+public static class SpaceActivityLogMapper
 {
-    public SpaceActivityLogDto ToDto(SpaceActivityLog source)
+    public static SpaceActivityLogDto ToDto(this SpaceActivityLog source)
     {
         Guard.AgainstNull(source);
         return new SpaceActivityLogDto
@@ -22,7 +19,7 @@ public class SpaceActivityLogMapper :
         };
     }
 
-    public SpaceActivityLog ToEntity(SpaceActivityLogDto dto)
+    public static SpaceActivityLog ToEntity(this SpaceActivityLogDto dto)
     {
         Guard.AgainstNull(dto);
         return new SpaceActivityLog
@@ -35,7 +32,7 @@ public class SpaceActivityLogMapper :
         };
     }
 
-    public SpaceActivityLog ToEntity(SpaceActivityLogCreateDto dto)
+    public static SpaceActivityLog ToEntity(this SpaceActivityLogCreateDto dto)
     {
         Guard.AgainstNull(dto);
         return new SpaceActivityLog

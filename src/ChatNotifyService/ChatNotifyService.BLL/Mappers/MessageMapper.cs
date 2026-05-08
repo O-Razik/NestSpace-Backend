@@ -1,17 +1,12 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
 
 namespace ChatNotifyService.BLL.Mappers;
 
-public class MessageMapper (
-    ChatMemberMapper chatMemberMapper,
-    MessageReadMapper messageReadMapper,
-    IDateTimeProvider dateTimeProvider)
-    : IBigMapper<Message, MessageDto, MessageDtoShort>, ICreateMapper<Message, MessageCreateDto>
+public static class MessageMapper
 {
-    public MessageDto ToDto(Message source)
+    public static MessageDto ToDto(this Message source)
     {
         Guard.AgainstNull(source);
         return new MessageDto
@@ -20,36 +15,16 @@ public class MessageMapper (
             ChatId = source.ChatId,
             SenderId = source.SenderId,
             Content = source.Content,
-            SentAt = source.SentAt,
+            CreatedAt = source.CreatedAt,
             ModifiedAt = source.ModifiedAt,
             IsEdited = source.IsEdited,
             IsDeleted = source.IsDeleted,
             ReplyToMessageId = source.ReplyToMessageId,
-            Sender = chatMemberMapper.ToShortDto(source.Sender),
-            Reads = source.Reads.Select(messageReadMapper.ToDto).ToList()
+            Reads = source.ReadBy.Select(r => r.ToDto()).ToList()
         };
     }
 
-    public Message ToEntity(MessageDto dto)
-    {
-        Guard.AgainstNull(dto);
-        return new Message
-        {
-            Id = dto.Id,
-            ChatId = dto.ChatId,
-            SenderId = dto.SenderId,
-            Content = dto.Content,
-            SentAt = dto.SentAt,
-            ModifiedAt = dto.ModifiedAt,
-            IsEdited = dto.IsEdited,
-            IsDeleted = dto.IsDeleted,
-            ReplyToMessageId = dto.ReplyToMessageId,
-            Sender = chatMemberMapper.ToEntity(dto.Sender),
-            Reads = dto.Reads.Select(messageReadMapper.ToEntity).ToList()
-        };
-    }
-    
-    public MessageDtoShort ToShortDto(Message source)
+    public static MessageDtoShort ToShortDto(this Message source)
     {
         Guard.AgainstNull(source);
         return new MessageDtoShort
@@ -58,15 +33,15 @@ public class MessageMapper (
             ChatId = source.ChatId,
             SenderId = source.SenderId,
             Content = source.Content,
-            SentAt = source.SentAt,
+            CreatedAt = source.CreatedAt,
             ModifiedAt = source.ModifiedAt,
             IsEdited = source.IsEdited,
             IsDeleted = source.IsDeleted,
             ReplyToMessageId = source.ReplyToMessageId
         };
     }
-    
-    public Message ToEntity(MessageDtoShort dto)
+
+    public static Message ToEntity(this MessageDtoShort dto)
     {
         Guard.AgainstNull(dto);
         return new Message
@@ -75,15 +50,15 @@ public class MessageMapper (
             ChatId = dto.ChatId,
             SenderId = dto.SenderId,
             Content = dto.Content,
-            SentAt = dto.SentAt,
+            CreatedAt = dto.CreatedAt,
             ModifiedAt = dto.ModifiedAt,
             IsEdited = dto.IsEdited,
             IsDeleted = dto.IsDeleted,
             ReplyToMessageId = dto.ReplyToMessageId
         };
     }
-    
-    public Message ToEntity(MessageCreateDto dto)
+
+    public static Message ToEntity(this MessageCreateDto dto)
     {
         Guard.AgainstNull(dto);
         return new Message
@@ -92,11 +67,27 @@ public class MessageMapper (
             ChatId = dto.ChatId,
             SenderId = dto.SenderId,
             Content = dto.Content,
-            SentAt = dateTimeProvider.UtcNow.DateTime,
-            ModifiedAt = dateTimeProvider.UtcNow.DateTime,
             IsEdited = false,
             IsDeleted = false,
-            ReplyToMessageId = dto.ReplyToMessageId ?? null
+            ReplyToMessageId = dto.ReplyToMessageId
+        };
+    }
+    
+    public static Message ToEntity(this MessageDto dto)
+    {
+        Guard.AgainstNull(dto);
+        return new Message
+        {
+            Id = dto.Id,
+            ChatId = dto.ChatId,
+            SenderId = dto.SenderId,
+            Content = dto.Content,
+            CreatedAt = dto.CreatedAt,
+            ModifiedAt = dto.ModifiedAt,
+            IsEdited = dto.IsEdited,
+            IsDeleted = dto.IsDeleted,
+            ReplyToMessageId = dto.ReplyToMessageId,
+            ReadBy = dto.Reads.Select(r => r.ToEntity()).ToList()
         };
     }
 }

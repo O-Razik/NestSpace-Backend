@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
@@ -17,7 +15,7 @@ public class Message
     [BsonRepresentation(BsonType.String)]
     public Guid SenderId { get; set; }
 
-    public string Content { get; set; }
+    public string Content { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }
 
@@ -30,8 +28,15 @@ public class Message
 
     [BsonRepresentation(BsonType.String)]
     [BsonIgnoreIfNull]
-    [Column("reply_to_message_id")]
     public Guid? ReplyToMessageId { get; set; }
     
-    public List<MessageRead> ReadBy { get; set; } = new();
+    public IList<MessageRead> ReadBy { get; set; } = new List<MessageRead>();
+}
+
+public class MessageRead
+{
+    [BsonRepresentation(BsonType.String)]
+    public Guid ReaderId { get; set; }
+    
+    public DateTime ReadAt { get; set; }
 }

@@ -4,20 +4,19 @@ using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.IServices;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using ChatNotifyService.BLL.Mappers;
 
 namespace ChatNotifyService.BLL.Services;
 
 public class MessageService(
     IMessageRepository messageRepository,
     IMessageReadRepository messageReadRepository,
-    ICreateMapper<Message, MessageCreateDto> messageCreateMapper,
     IChatNotificationService chatNotificationService,
-    IDateTimeProvider dateTimeProvider
-) : IMessageService
+    IDateTimeProvider dateTimeProvider) : IMessageService
 {
     private const int MinPageSize = 10;
     private const int MaxPageSize = 100;
-    
+
     public async Task<IEnumerable<Message>> GetAllMessagesAsync(Guid chatId, int pageNumber, int pageSize)
     {
         Guard.AgainstEmptyGuid(chatId);
@@ -49,9 +48,9 @@ public class MessageService(
     public async Task<Message> SendMessageAsync(MessageCreateDto message)
     {
         Guard.AgainstNull(message);
-        var createdMessage = await messageRepository.CreateAsync(messageCreateMapper.ToEntity(message));
-        await chatNotificationService.NotifyMessageSentAsync(createdMessage);
-        return createdMessage;
+        var created = await messageRepository.CreateAsync(message.ToEntity());
+        await chatNotificationService.NotifyMessageSentAsync(created.ToShortDto());
+        return created;
     }
 
     public async Task<Message?> EditMessageAsync(Message updatedMessage)
@@ -62,11 +61,8 @@ public class MessageService(
         updatedMessage.ModifiedAt = dateTimeProvider.UtcNow.DateTime;
 
         var message = await messageRepository.UpdateAsync(updatedMessage);
-
-        if (message != null)
-        {
-            await chatNotificationService.NotifyMessageEditedAsync(message);
-        }
+        if (message is not null)
+            await chatNotificationService.NotifyMessageEditedAsync(message.ToShortDto());
 
         return message;
     }
@@ -76,8 +72,12 @@ public class MessageService(
         Guard.AgainstEmptyGuid(messageId);
         Guard.AgainstEmptyGuid(readerId);
 
+        var message = await messageRepository.GetByIdAsync(messageId);
         var read = await messageReadRepository.MarkAsReadAsync(messageId, readerId);
-        await chatNotificationService.NotifyMessageReadAsync(messageId, readerId);
+
+        if (message is not null)
+            await chatNotificationService.NotifyMessageReadAsync(message.ChatId, messageId, readerId);
+
         return read;
     }
 
@@ -86,21 +86,19 @@ public class MessageService(
         Guard.AgainstEmptyGuid(chatId);
         Guard.AgainstEmptyGuid(readerId);
         var unreadMessages = await messageRepository.GetUnreadMessagesAsync(chatId, readerId);
-        var messagesToMark = unreadMessages.Where(m => m.SentAt <= upToTime);
+        var messagesToMark = unreadMessages.Where(m => m.CreatedAt <= upToTime);
         return await messageReadRepository.MarkAsReadsAsync(messagesToMark, readerId);
     }
-
 
     public async Task<bool> DeleteMessageAsync(Guid messageId)
     {
         Guard.AgainstEmptyGuid(messageId);
 
+        var message = await messageRepository.GetByIdAsync(messageId);
         var deleted = await messageRepository.DeleteAsync(messageId);
 
-        if (deleted)
-        {
-            await chatNotificationService.NotifyMessageDeletedAsync(messageId);
-        }
+        if (deleted && message is not null)
+            await chatNotificationService.NotifyMessageDeletedAsync(message.ChatId, messageId);
 
         return deleted;
     }

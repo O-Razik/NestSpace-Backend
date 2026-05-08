@@ -4,6 +4,7 @@ using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.IServices;
 using ChatNotifyService.API.Helpers;
 using ChatNotifyService.BLL.Helpers;
+using ChatNotifyService.BLL.Mappers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,9 +19,7 @@ namespace ChatNotifyService.API.Controllers;
 [ApiController]
 public class ChatController(
     IChatService chatService,
-    GetUserHelper getUserHelper,
-    IBigMapper<Chat, ChatDto, ChatDtoShort> chatMapper,
-    IBigMapper<ChatMember, MemberDto, MemberDtoShort> memberMapper)
+    GetUserHelper getUserHelper)
         : ControllerBase
 {
     /// <summary>
@@ -33,7 +32,7 @@ public class ChatController(
         Guard.AgainstEmptyGuid(spaceId);
         var memberId = getUserHelper.GetCurrentUserId();
         var chats = await chatService.GetAllChatsAsync(spaceId, memberId);
-        return Ok(chats.Select(chatMapper.ToShortDto));
+        return Ok(chats.Select(c => c.ToShortDto()));
     }
     
     /// <summary>
@@ -47,7 +46,7 @@ public class ChatController(
         var memberId = getUserHelper.GetCurrentUserId();
 
         var chat = await chatService.GetChatByIdAsync(chatId, memberId);
-        return chat == null ? NotFound() : Ok(chatMapper.ToDto(chat));
+        return chat == null ? NotFound() : Ok(chat.ToDto());
     }
 
     /// <summary>
@@ -77,7 +76,7 @@ public class ChatController(
         var createdChat = await chatService.CreateChatAsync(chat);
         return Created(
             new Uri("chat/" + createdChat.Id),
-            chatMapper.ToDto(createdChat));
+            createdChat.ToDto());
     }
     
     /// <summary>
@@ -94,8 +93,8 @@ public class ChatController(
             return Forbid();
         }
 
-        var chat = await chatService.UpdateChatAsync(chatMapper.ToEntity(updatedChat));
-        return chat == null ? NotFound() : Ok(chatMapper.ToDto(chat));
+        var chat = await chatService.UpdateChatAsync(updatedChat.ToEntity());
+        return chat == null ? NotFound() : Ok(chat.ToDto());
     }
     
     /// <summary>
@@ -127,7 +126,7 @@ public class ChatController(
         Guard.AgainstEmptyGuid(spaceId);
         Guard.AgainstEmptyGuid(chatId);
         var members = await chatService.GetChatMembersAsync(spaceId, chatId);
-        return Ok(members.Select(memberMapper.ToDto));
+        return Ok(members.Select(m => m.ToDto()));
     }
 
     /// <summary>
@@ -146,7 +145,7 @@ public class ChatController(
             return Forbid();
         }
         var member = await chatService.AddMemberToChatAsync(newMember);
-        return Ok(memberMapper.ToDto(member));
+        return Ok(member.ToDto());
     }
     
     /// <summary>

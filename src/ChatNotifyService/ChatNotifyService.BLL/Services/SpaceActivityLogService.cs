@@ -4,12 +4,12 @@ using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.IServices;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using ChatNotifyService.BLL.Mappers;
 
 namespace ChatNotifyService.BLL.Services;
 
 public class SpaceActivityLogService(
-    ISpaceActivityLogRepository repository,
-    ICreateMapper<SpaceActivityLog, SpaceActivityLogCreateDto> createMapper) : 
+    ISpaceActivityLogRepository repository) : 
     ISpaceActivityLogService
 {
     public async Task<IEnumerable<SpaceActivityLog>> GetActivityLogsBySpaceAsync(Guid spaceId, int limit, int offset)
@@ -23,7 +23,7 @@ public class SpaceActivityLogService(
     public async Task<SpaceActivityLog> CreateActivityLogAsync(SpaceActivityLogCreateDto newActivityLog)
     {
         Guard.AgainstNull(newActivityLog);
-        return await repository.CreateActivityLogAsync(createMapper.ToEntity(newActivityLog));
+        return await repository.CreateActivityLogAsync(newActivityLog.ToEntity());
     }
 
     public async Task<bool> DeleteActivityLogsBySpaceIdAsync(Guid spaceId)

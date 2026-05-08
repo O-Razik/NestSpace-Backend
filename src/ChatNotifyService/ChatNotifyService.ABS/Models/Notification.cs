@@ -21,9 +21,9 @@ public class Notification
     
     public string Type { get; set; } = String.Empty;
 
-    public bool IsRead { get; set; } = false;
+    public bool IsRead { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; }
 
     public Dictionary<string, string> Metadata { get; set; } = new();
 }

@@ -15,4 +15,6 @@ public interface IChatMemberRepository
     Task<ChatMember?> UpdateChatMemberAsync(Guid chatId, Guid memberId, ChatMember updatedMember);
     
     Task<bool> RemoveMemberFromChatAsync(Guid chatId, Guid memberId);
+    
+    Task<bool> RemoveMemberFromChatsBySpaceIdAsync(Guid spaceId, Guid memberId);
 }

@@ -1,5 +1,3 @@
-
-
 using ChatNotifyService.ABS.Models;
 
 namespace ChatNotifyService.ABS.IRepositories;

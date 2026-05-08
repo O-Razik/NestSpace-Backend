@@ -14,5 +14,6 @@ public class Chat
 
     public string Name { get; set; } = String.Empty;
 
-    public List<ChatMember> Members { get; set; } = new();
+    public IList<ChatMember> Members { get; set; } = new List<ChatMember>();
 }
+

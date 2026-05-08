@@ -1,34 +1,29 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.IServices;
-using ChatNotifyService.ABS.Models;
+using ChatNotifyService.BLL.Helpers;
+using ChatNotifyService.BLL.Mappers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Guard = ChatNotifyService.BLL.Helpers.Guard;
 
 namespace ChatNotifyService.API.Controllers;
 
 /// <summary>
-/// 
+/// Controller for managing activity logs within a space, allowing retrieval of paginated activity logs for a specific space.
 /// </summary>
 /// <param name="activityLogService"></param>
-/// <param name="httpContextAccessor"></param>
-/// <param name="activityLogMapper"></param>
 [Authorize]
 [Route("api/space/{spaceId:guid}/activity-logs")]
 [ApiController]
 public class SpaceActivityLogController(
-    ISpaceActivityLogService activityLogService,
-    IHttpContextAccessor httpContextAccessor,
-    IMapper<SpaceActivityLog, SpaceActivityLogDto> activityLogMapper) 
-    : ControllerBase
+    ISpaceActivityLogService activityLogService) : ControllerBase
 {
     /// <summary>
-    /// Gets activity logs for a specific space with pagination.
-    /// </summary>
+    /// Gets a paginated list of activity logs for a specific space.
+    /// /// </summary>
     /// <param name="spaceId"></param>
     /// <param name="page"></param>
     /// <param name="amount"></param>
+    /// <returns></returns>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<SpaceActivityLogDto>>> GetActivityLogs(
         [FromRoute] Guid spaceId,
@@ -39,6 +34,6 @@ public class SpaceActivityLogController(
         Guard.AgainstNegativeOrZero(page);
         Guard.AgainstNegativeOrZero(amount);
         var logs = await activityLogService.GetActivityLogsBySpaceAsync(spaceId, page, amount);
-        return Ok(logs.Select(activityLogMapper.ToDto));
+        return Ok(logs.Select(l => l.ToDto()));
     }
 }
