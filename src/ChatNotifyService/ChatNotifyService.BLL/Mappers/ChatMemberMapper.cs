@@ -1,54 +1,49 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.BLL.Mappers;
 
-public class ChatMemberMapper :
-    IBigMapper<ChatMember, MemberDto, MemberDtoShort>
+public static class ChatMemberMapper
 {
-    public MemberDto ToDto(ChatMember source)
+    public static MemberDto ToDto(this ChatMember source)
     {
         Guard.AgainstNull(source);
         return new MemberDto
         {
-            ChatId = source.ChatId,
             MemberId = source.MemberId,
             PermissionLevel = source.PermissionLevel,
-            JoinedAt = source.JoinedAt
+            JoinedAt = source.JoinedAt.ToUtcOffset()
         };
     }
 
-    public ChatMember ToEntity(MemberDto dto)
-    {
-        Guard.AgainstNull(dto);
-        return new ChatMember
-        {
-            ChatId = dto.ChatId,
-            MemberId = dto.MemberId,
-            PermissionLevel = dto.PermissionLevel,
-            JoinedAt = dto.JoinedAt
-        };
-    }
-    
-    public MemberDtoShort ToShortDto(ChatMember source)
+    public static MemberDtoShort ToShortDto(this ChatMember source)
     {
         Guard.AgainstNull(source);
         return new MemberDtoShort
         {
             MemberId = source.MemberId,
-            PermissionLevel = source.PermissionLevel,
-            ChatId = source.ChatId
+            PermissionLevel = source.PermissionLevel
         };
     }
     
-    public ChatMember ToEntity(MemberDtoShort dto)
+    public static ChatMember ToEntity(this MemberDto dto)
     {
         Guard.AgainstNull(dto);
         return new ChatMember
         {
-            ChatId = dto.ChatId,
+            MemberId = dto.MemberId,
+            PermissionLevel = dto.PermissionLevel,
+            JoinedAt = dto.JoinedAt.ToUtcDateTime()
+        };
+    }
+
+    public static ChatMember ToEntity(this MemberDtoShort dto)
+    {
+        Guard.AgainstNull(dto);
+        return new ChatMember
+        {
             MemberId = dto.MemberId,
             PermissionLevel = dto.PermissionLevel
         };

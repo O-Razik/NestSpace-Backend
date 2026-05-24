@@ -15,11 +15,10 @@ public class UserRepository(UserSpaceDbContext context) : IUserRepository
         {
             return null;
         }
-        
-        var user = await context.Users
+
+        return await context.Users
+            .Include(u => u.ExternalLogins)
             .FirstOrDefaultAsync(u => u.Id == userId);
-        
-        return user;
     }
     
     public async Task<User?> GetByUsernameAsync(string username)
@@ -37,6 +36,7 @@ public class UserRepository(UserSpaceDbContext context) : IUserRepository
     public async Task<User?> GetByExternalLoginAsync(Provider provider, string providerUserId)
     {
         return await context.Users
+            .Include(u => u.ExternalLogins)
             .FirstOrDefaultAsync(u => u.ExternalLogins.Any(el => el.Provider == provider && el.ProviderKey == providerUserId));
     }
 
@@ -162,6 +162,21 @@ public class UserRepository(UserSpaceDbContext context) : IUserRepository
         
         await context.SaveChangesAsync();
         return existingUser;
+    }
+
+    public async Task<bool> RemoveExternalLoginAsync(Guid userId, Guid loginId)
+    {
+        var login = await context.ExternalLogins
+            .FirstOrDefaultAsync(el => el.Id == loginId && el.UserId == userId);
+
+        if (login == null)
+        {
+            return false;
+        }
+
+        context.ExternalLogins.Remove(login);
+        await context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<User?> UpdateAsync(User updatedUser)

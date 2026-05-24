@@ -6,12 +6,10 @@ using UserSpaceService.ABS.IHelpers;
 using UserSpaceService.ABS.IServices;
 using UserSpaceService.BLL.Helpers;
 using UserSpaceService.BLL.Mappers;
+using UserSpaceService.ABS.Models;
 
 namespace UserSpaceService.API.Controllers;
 
-/// <summary>
-/// Controller for managing spaces and their members and roles.
-/// </summary>
 [Authorize]
 [Route("api/[controller]")]
 [ApiController]
@@ -22,9 +20,6 @@ public class SpaceController(
     : ControllerBase
 {
 
-    /// <summary>
-    /// Gets all spaces of the user based on the JWT token.
-    /// </summary>
     [HttpGet("my-spaces")]
     [ProducesResponseType(typeof(IEnumerable<SpaceDtoShort>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
@@ -35,9 +30,6 @@ public class SpaceController(
         return Ok(result.Select(x => x.ToShortDto()));
     }
 
-    /// <summary>
-    /// Gets full information about a space by its ID.
-    /// </summary>
     [HttpGet("{spaceId:guid}")]
     [ProducesResponseType(typeof(SpaceDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -54,9 +46,16 @@ public class SpaceController(
         return Ok(result.ToDto());
     }
 
-    /// <summary>
-    /// Creates a new space with the specified name.
-    /// </summary>
+    [HttpGet("{spaceId:guid}/members")]
+    [ProducesResponseType(typeof(IEnumerable<SpaceMemberDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<SpaceMemberDto>>> GetSpaceMembersAsync(
+        [FromRoute] Guid spaceId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        var members = await spaceService.GetSpaceMembersAsync(spaceId);
+        return Ok(members.Select(m => m.ToDto()));
+    }
+
     [HttpPost("create")]
     [ProducesResponseType(typeof(SpaceDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
@@ -74,39 +73,40 @@ public class SpaceController(
         return Created(new Uri($"spaces/{result.Id}", UriKind.Relative), result.ToDto());
     }
 
-    /// <summary>
-    /// Updates the name of a space by its ID.
-    /// </summary>
     [HttpPut("{spaceId:guid}/update")]
+    [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(SpaceDtoShort), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<SpaceDtoShort>> UpdateSpaceNameAsync(
-        [FromRoute] Guid spaceId, 
-        [FromBody] SpaceDtoShort updatedSpace)
+    public async Task<ActionResult<SpaceDtoShort>> UpdateSpaceAsync(
+        [FromRoute] Guid spaceId,
+        [FromForm] string name,
+        IFormFile? avatar)
     {
         Guard.AgainstEmptyGuid(spaceId);
         var currentUserId = currentUser.UserId();
-        
-        if (string.IsNullOrWhiteSpace(updatedSpace.Name))
-        {
+
+        if (string.IsNullOrWhiteSpace(name))
             throw new BadRequestException("Space name cannot be null or empty.");
-        }
-        
-        var result = await spaceService.UpdateSpaceNameAsync(spaceId, updatedSpace.Name, currentUserId);
-        
-        if (result == null)
+
+        var space = await spaceService.GetSpaceByIdAsync(spaceId)
+            ?? throw new NotFoundException("Space not found.");
+
+        string? newAvatarUrl = null;
+        if (avatar != null)
         {
-            throw new NotFoundException("Space not found.");
+            var oldAvatarUrl = space.AvatarUrl;
+            newAvatarUrl = await avatarService.SaveAvatarAsync(
+                avatar.OpenReadStream(), avatar.FileName, avatar.Length, "spaces", spaceId);
+            await avatarService.DeleteAvatarAsync(oldAvatarUrl);
         }
-        
+
+        var result = await spaceService.UpdateSpaceAsync(spaceId, name, newAvatarUrl, currentUserId)
+            ?? throw new NotFoundException("Space not found.");
+
         return Ok(result.ToShortDto());
     }
 
-    /// <summary>
-    /// Deletes a space by its ID.
-    /// </summary>
     [HttpDelete("{spaceId:guid}/delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -123,38 +123,6 @@ public class SpaceController(
         return NoContent();
     }
 
-    /// <summary>
-    /// Uploads or replaces the avatar of a space.
-    /// </summary>
-    [HttpPost("{spaceId:guid}/avatar")]
-    [Consumes("multipart/form-data")]
-    [ProducesResponseType(typeof(SpaceDtoShort), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<SpaceDtoShort>> UploadSpaceAvatarAsync(
-        [FromRoute] Guid spaceId, IFormFile avatar)
-    {
-        Guard.AgainstEmptyGuid(spaceId);
-        var currentUserId = currentUser.UserId();
-
-        var space = await spaceService.GetSpaceByIdAsync(spaceId)
-            ?? throw new NotFoundException("Space not found.");
-
-        var oldAvatarUrl = space.AvatarUrl;
-        var newAvatarUrl = await avatarService.SaveAvatarAsync(
-            avatar.OpenReadStream(), avatar.FileName, avatar.Length, "spaces", spaceId);
-
-        await avatarService.DeleteAvatarAsync(oldAvatarUrl);
-
-        var updated = await spaceService.UpdateSpaceAvatarAsync(spaceId, newAvatarUrl, currentUserId)
-            ?? throw new NotFoundException("Space not found.");
-
-        return Ok(updated.ToShortDto());
-    }
-
-    /// <summary>
-    /// Deletes the avatar of a space.
-    /// </summary>
     [HttpDelete("{spaceId:guid}/avatar")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -172,9 +140,6 @@ public class SpaceController(
         return NoContent();
     }
 
-    /// <summary>
-    /// Creates a new space role with the specified name in the given space.
-    /// </summary>
     [HttpPost("{spaceId:guid}/role/create")]
     [ProducesResponseType(typeof(SpaceRoleDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
@@ -186,17 +151,14 @@ public class SpaceController(
         var currentUserId = currentUser.UserId();
         
         var result = await spaceService.CreateSpaceRoleAsync(
-            spaceId, 
-            role.Name, 
-            role.RolePermissions, 
+            spaceId,
+            role.Name,
+            (Permission)role.RolePermissions,
             currentUserId);
         
         return Created(new Uri($"spaces/{spaceId}/role/{result.Id}", UriKind.Relative), result.ToDto());
     }
 
-    /// <summary>
-    /// Updates an existing space role.
-    /// </summary>
     [HttpPut("{spaceId:guid}/role/update")]
     [ProducesResponseType(typeof(SpaceRoleDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -217,9 +179,6 @@ public class SpaceController(
         return Ok(result.ToDto());
     }
 
-    /// <summary>
-    /// Deletes a space role by its ID in the specified space.
-    /// </summary>
     [HttpDelete("{spaceId:guid}/role/{roleId:guid}/delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -242,9 +201,22 @@ public class SpaceController(
         return NoContent();
     }
 
-    /// <summary>
-    /// Adds a member to a space with the specified user ID and role ID.
-    /// </summary>
+    [HttpPost("{spaceId:guid}/owner/transfer/{newOwnerId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> TransferOwnershipAsync(
+        [FromRoute] Guid spaceId,
+        [FromRoute] Guid newOwnerId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        Guard.AgainstEmptyGuid(newOwnerId);
+        var currentUserId = currentUser.UserId();
+
+        await spaceService.TransferOwnershipAsync(spaceId, currentUserId, newOwnerId);
+        return NoContent();
+    }
+
     [HttpPost("{spaceId:guid}/member/add")]
     [ProducesResponseType(typeof(SpaceMemberDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
@@ -257,9 +229,6 @@ public class SpaceController(
         return Created(new Uri($"space/{spaceId}/member/{result.UserId}", UriKind.Relative), result.ToDto());
     }
 
-    /// <summary>
-    /// Updates the information of a space member.
-    /// </summary>
     [HttpPut("{spaceId:guid}/member/update")]
     [ProducesResponseType(typeof(SpaceMemberDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -275,9 +244,6 @@ public class SpaceController(
         return Ok(result.ToDto());
     }
 
-    /// <summary>
-    /// Removes a member from a space by their user ID.
-    /// </summary>
     [HttpDelete("{spaceId:guid}/member/remove/{userId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
@@ -287,12 +253,56 @@ public class SpaceController(
         Guard.AgainstEmptyGuid(spaceId);
         Guard.AgainstEmptyGuid(userId);
         var result = await spaceService.RemoveMemberFromSpaceAsync(spaceId, userId);
-        
+
         if (!result)
         {
             throw new NotFoundException("Space member not found.");
         }
-        
+
+        return NoContent();
+    }
+
+    [HttpGet("{spaceId:guid}/subgroups")]
+    [ProducesResponseType(typeof(IEnumerable<SubgroupDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IEnumerable<SubgroupDto>>> GetSubgroupsAsync([FromRoute] Guid spaceId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        var result = await spaceService.GetSubgroupsBySpaceAsync(spaceId);
+        return Ok(result.Select(sg => sg.ToDto()));
+    }
+
+    [HttpPost("{spaceId:guid}/subgroup/create")]
+    [ProducesResponseType(typeof(SubgroupDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SubgroupDto>> CreateSubgroupAsync(
+        [FromRoute] Guid spaceId,
+        [FromBody] CreateSubgroupDto dto)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        var currentUserId = currentUser.UserId();
+        var result = await spaceService.CreateSubgroupAsync(spaceId, dto.Name, currentUserId);
+        return Created(new Uri($"spaces/{spaceId}/subgroup/{result.Id}", UriKind.Relative), result.ToDto());
+    }
+
+    [HttpDelete("{spaceId:guid}/subgroup/{subgroupId:guid}/delete")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DeleteSubgroupAsync(
+        [FromRoute] Guid spaceId,
+        [FromRoute] Guid subgroupId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        Guard.AgainstEmptyGuid(subgroupId);
+        var currentUserId = currentUser.UserId();
+        var result = await spaceService.DeleteSubgroupAsync(spaceId, subgroupId, currentUserId);
+
+        if (!result)
+        {
+            throw new NotFoundException("Subgroup not found.");
+        }
+
         return NoContent();
     }
 }

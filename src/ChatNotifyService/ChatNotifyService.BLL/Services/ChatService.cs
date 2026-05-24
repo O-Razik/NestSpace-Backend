@@ -1,17 +1,15 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.IServices;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using ChatNotifyService.BLL.Mappers;
 
 namespace ChatNotifyService.BLL.Services;
 
 public class ChatService(
     IChatRepository chatRepository,
     IChatMemberRepository memberRepository,
-    ICreateMapper<Chat, ChatCreateDto> createMapper,
-    IBigMapper<ChatMember, MemberDto, MemberDtoShort> memberMapper,
     IChatNotificationService notificationService,
     SpaceActivityLogHelper activityLogHelper) : IChatService
 {
@@ -32,27 +30,28 @@ public class ChatService(
     public async Task<Chat> CreateChatAsync(ChatCreateDto chat)
     {
         Guard.AgainstNull(chat);
-        var created = await chatRepository.CreateAsync(createMapper.ToEntity(chat));
+        var created = await chatRepository.CreateAsync(chat.ToEntity());
 
-        await activityLogHelper.LogActivityAsync(created.SpaceId, created.Name, "ChatCreated");
-        await notificationService.NotifyChatUpdatedAsync(created);
-        
+        var initiatorId = chat.Members.FirstOrDefault()?.MemberId ?? Guid.Empty;
+        await activityLogHelper.LogChatCreatedAsync(created.SpaceId, initiatorId, created.Id, created.Name);
+        await notificationService.NotifyChatUpdatedAsync(created.ToDto());
+
         return created;
     }
 
-    public async Task<Chat?> UpdateChatAsync(Chat updatedChat)
+    public async Task<Chat?> UpdateChatAsync(Chat updatedChat, Guid memberId)
     {
         Guard.AgainstNull(updatedChat);
         Guard.AgainstEmptyGuid(updatedChat.Id);
-        
+
         var updated = await chatRepository.UpdateAsync(updatedChat);
 
         if (updated is not null)
         {
-            await notificationService.NotifyChatUpdatedAsync(updated);
-            await activityLogHelper.LogActivityAsync(updated.SpaceId, updated.Name, "ChatUpdated");
+            await notificationService.NotifyChatUpdatedAsync(updated.ToDto());
+            await activityLogHelper.LogChatUpdatedAsync(updated.SpaceId, memberId, updated.Id, updated.Name);
         }
-        
+
         return updated;
     }
 
@@ -60,18 +59,18 @@ public class ChatService(
     {
         Guard.AgainstEmptyGuid(chatId);
         Guard.AgainstEmptyGuid(memberId);
-        
+
         var chat = await chatRepository.GetByIdAsync(chatId, memberId);
         Guard.AgainstNull(chat);
-        
-        var deleted = await chatRepository.DeleteAsync(chat);
+
+        var deleted = await chatRepository.DeleteAsync(chat.SpaceId, chat.Id);
 
         if (deleted)
         {
             await notificationService.NotifyChatDeletedAsync(chatId);
-            await activityLogHelper.LogActivityAsync(chat.SpaceId, chat.Name, "ChatDeleted");
+            await activityLogHelper.LogChatDeletedAsync(chat.SpaceId, memberId, chat.Id, chat.Name);
         }
-        
+
         return deleted;
     }
     
@@ -109,8 +108,8 @@ public class ChatService(
         Guard.AgainstNull(chatMember);
         Guard.AgainstEmptyGuid(chatMember.ChatId);
         Guard.AgainstEmptyGuid(chatMember.MemberId);
-        var member = await memberRepository.AddMemberToChatAsync(memberMapper.ToEntity(chatMember));
-        await notificationService.NotifyMemberAddedAsync(member.ChatId, member);
+        var member = await memberRepository.AddMemberToChatAsync(chatMember.ChatId, chatMember.ToEntity());
+        await notificationService.NotifyMemberAddedAsync(chatMember.ChatId, member.ToDto());
         return member;
     }
 
@@ -121,7 +120,7 @@ public class ChatService(
         Guard.AgainstEmptyGuid(updatedChatMember.MemberId);
         
         var updated = await memberRepository
-            .UpdateChatMemberAsync(memberMapper.ToEntity(updatedChatMember));
+            .UpdateChatMemberAsync(updatedChatMember.ChatId, updatedChatMember.MemberId, updatedChatMember.ToEntity());
         return updated;
     }
 
@@ -136,6 +135,15 @@ public class ChatService(
             await notificationService.NotifyMemberRemovedAsync(chatId, memberId);
         }
 
+        return removed;
+    }
+
+    public async Task<bool> RemoveMemberFromChatsAsync(Guid spaceId, Guid memberId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        Guard.AgainstEmptyGuid(memberId);
+        
+        var removed = await memberRepository.RemoveMemberFromChatsBySpaceIdAsync(spaceId, memberId);
         return removed;
     }
 }

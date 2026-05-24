@@ -19,12 +19,48 @@
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
     },
     {
+      "DownstreamPathTemplate": "/api/notifications",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/notifications",
+      "UpstreamHttpMethod": [ "GET", "POST", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/notifications/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/notifications/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PATCH", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/space/{spaceId}/chat",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/space/{spaceId}/chats",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+    },
+    {
       "DownstreamPathTemplate": "/api/space/{spaceId}/chat/{everything}",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
         { "Host": "chatnotify", "Port": 8080 }
       ],
       "UpstreamPathTemplate": "/space/{spaceId}/chats/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/space/{spaceId}/chat/{chatId}/messages",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/space/{spaceId}/chat/{chatId}/messages",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
     },
     {
@@ -37,6 +73,24 @@
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
     },
     {
+      "DownstreamPathTemplate": "/hubs/chat",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/hubs/chat",
+      "UpstreamHttpMethod": [ "GET", "POST" ]
+    },
+    {
+      "DownstreamPathTemplate": "/hubs/chat/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/hubs/chat/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST" ]
+    },
+    {
       "DownstreamPathTemplate": "/api/space/{spaceId}/activity-logs",
       "DownstreamScheme": "http",
       "DownstreamHostAndPorts": [
@@ -44,6 +98,42 @@
       ],
       "UpstreamPathTemplate": "/space/{spaceId}/activity_logs",
       "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/space/{spaceId}/tasks",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/space/{spaceId}/tasks",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/space/{spaceId}/tasks/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/space/{spaceId}/tasks/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/space/{spaceId}/notes",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/space/{spaceId}/notes",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/space/{spaceId}/notes/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "chatnotify", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/space/{spaceId}/notes/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "PATCH" ]
     },
     {
       "DownstreamPathTemplate": "/api/space/{spaceId}/event/{everything}",

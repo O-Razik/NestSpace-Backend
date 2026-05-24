@@ -28,21 +28,23 @@ public class SoloEventRepository(EventScheduleDbContext context) : ISoloEventRep
     {
         var soloEventEntity = new SoloEvent
         {
-            Id = newSoloEvent.Id == Guid.Empty ? 
-                Guid.NewGuid() : 
+            Id = newSoloEvent.Id == Guid.Empty ?
+                Guid.NewGuid() :
                 newSoloEvent.Id,
             Title = newSoloEvent.Title,
             Description = newSoloEvent.Description,
             SpaceId = newSoloEvent.SpaceId,
             CategoryId = newSoloEvent.CategoryId,
+            SubgroupId = newSoloEvent.SubgroupId,
             StartDate = newSoloEvent.StartDate,
             EndDate = newSoloEvent.EndDate,
             IsYearly = newSoloEvent.IsYearly
         };
-        
-        foreach (var tag in soloEventEntity.Tags)
+
+        foreach (var tag in newSoloEvent.Tags)
         {
             context.Entry(tag).State = EntityState.Unchanged;
+            soloEventEntity.Tags.Add(tag);
         }
 
         context.SoloEvents.Add(soloEventEntity);
@@ -62,21 +64,18 @@ public class SoloEventRepository(EventScheduleDbContext context) : ISoloEventRep
             return null;
         }
 
-        context.Entry(existingSoloEvent).CurrentValues.SetValues(new
-        {
-            updatedSoloEvent.Title,
-            updatedSoloEvent.Description,
-            updatedSoloEvent.SpaceId,
-            updatedSoloEvent.CategoryId,
-            updatedSoloEvent.StartDate,
-            updatedSoloEvent.EndDate,
-            updatedSoloEvent.IsYearly
-        });
+        existingSoloEvent.Title       = updatedSoloEvent.Title;
+        existingSoloEvent.Description = updatedSoloEvent.Description;
+        existingSoloEvent.SpaceId     = updatedSoloEvent.SpaceId;
+        existingSoloEvent.CategoryId  = updatedSoloEvent.CategoryId;
+        existingSoloEvent.SubgroupId  = updatedSoloEvent.SubgroupId;
+        existingSoloEvent.StartDate   = updatedSoloEvent.StartDate;
+        existingSoloEvent.EndDate     = updatedSoloEvent.EndDate;
+        existingSoloEvent.IsYearly    = updatedSoloEvent.IsYearly;
 
         var newTagIds = updatedSoloEvent.Tags.Select(t => t.Id).ToList();
         var existingTagIds = existingSoloEvent.Tags.Select(t => t.Id).ToList();
 
-        // Remove deleted tags
         var tagsToRemove = existingSoloEvent.Tags
             .Where(t => !newTagIds.Contains(t.Id))
             .ToList();
@@ -86,7 +85,6 @@ public class SoloEventRepository(EventScheduleDbContext context) : ISoloEventRep
             existingSoloEvent.Tags.Remove(tag);
         }
 
-        // Add new tags
         var tagIdsToAdd = newTagIds
             .Where(newId => !existingTagIds.Contains(newId))
             .ToList();
@@ -127,5 +125,12 @@ public class SoloEventRepository(EventScheduleDbContext context) : ISoloEventRep
         context.SoloEvents.RemoveRange(soloEvents);
         await context.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<IEnumerable<SoloEvent>> GetUpcomingAsync(DateTime from, DateTime to)
+    {
+        return await context.SoloEvents
+            .Where(se => se.StartDate >= from && se.StartDate <= to)
+            .ToListAsync();
     }
 }

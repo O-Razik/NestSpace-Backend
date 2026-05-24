@@ -23,6 +23,8 @@ public class RegularEventCreateDto
     public Day Day { get; set; } = Day.Monday;
     
     public Frequency Frequency { get; set; } = Frequency.Weekly;
-    
+
+    public DateOnly? ReferenceDate { get; set; }
+
     public IList<TagDto> Tags { get; set; } = [];
 }

@@ -1,94 +1,58 @@
 using ChatNotifyService.ABS.Models;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace ChatNotifyService.DAL.Data;
 
-public class ChatNotifyDbContext : DbContext
+public class ChatNotifyDbContext
 {
-    public ChatNotifyDbContext(DbContextOptions<ChatNotifyDbContext> options)
-        : base(options)
+    private readonly IMongoDatabase _database;
+
+    public ChatNotifyDbContext(string connectionString, string databaseName)
     {
-    }
-
-    public ChatNotifyDbContext()
-        : base(new DbContextOptions<ChatNotifyDbContext>())
-    {
-    }
-
-    public DbSet<Chat> Chats { get; set; } = null!;
-    public DbSet<Message> Messages { get; set; } = null!;
-    public DbSet<MessageRead> MessageReads { get; set; } = null!;
-    public DbSet<ChatMember> ChatMembers { get; set; } = null!;
-    
-    public DbSet<SpaceActivityLog> SpaceActivityLogs { get; set; } = null!;
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<Chat>(entity =>
-        {
-            entity.HasKey(c => c.Id);
-            entity.Property(c => c.SpaceId).IsRequired();
-            entity.Property(c => c.Name).IsRequired().HasMaxLength(maxLength: 255);
-            entity.HasMany(c => c.Members)
-                .WithOne()
-                .HasForeignKey(cm => cm.ChatId)
-                .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.HasPostgresEnum<PermissionLevel>(name: "permission_level", schema: "public");
-
-        modelBuilder.Entity<ChatMember>(entity =>
-        {
-            entity.Property(cm => cm.JoinedAt).HasDefaultValueSql(CurrentTimestampSql);
-            entity.HasKey(cm => new { cm.ChatId, cm.MemberId });
-            entity.Property(cm => cm.PermissionLevel)
-                .HasColumnType("permission_level")
-                .HasConversion<PermissionLevel>()
-                .IsRequired();
-        });
-
-        modelBuilder.Entity<Message>(entity =>
-        {
-            entity.HasKey(m => m.Id);
-            entity.Property(m => m.ChatId).IsRequired();
-            entity.Property(m => m.SenderId).IsRequired();
-            entity.Property(m => m.Content).IsRequired();
-            entity.Property(m => m.SentAt).HasDefaultValueSql(CurrentTimestampSql);
-            entity.HasOne<Chat>()
-                .WithMany()
-                .HasForeignKey(m => m.ChatId)
-                .OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne(m => m.Sender)
-                .WithMany()
-                .HasForeignKey(m => new { m.ChatId, m.SenderId })
-                .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<MessageRead>(entity =>
-        {
-            entity.HasKey(mr => new { mr.MessageId, mr.ReaderId });
-            entity.Property(mr => mr.ReadAt).HasDefaultValueSql(CurrentTimestampSql);
-            entity.HasOne(mr => mr.Message)
-                .WithMany(m => m.Reads)
-                .HasForeignKey(mr => mr.MessageId)
-                .OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne(mr => mr.Reader)
-                .WithMany()
-                .HasForeignKey(mr => new { mr.ChatId, mr.ReaderId })
-                .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<SpaceActivityLog>(entity =>
-        {
-            entity.HasKey(sal => sal.Id);
-            entity.Property(sal => sal.SpaceId).IsRequired();
-            entity.Property(sal => sal.Type).IsRequired().HasMaxLength(maxLength: 100);
-            entity.Property(sal => sal.Description).IsRequired().HasMaxLength(maxLength: 1000);
-            entity.Property(sal => sal.Timestamp).HasDefaultValueSql(CurrentTimestampSql);
-        });
-
-        base.OnModelCreating(modelBuilder);
+        var client = new MongoClient(connectionString);
+        _database = client.GetDatabase(databaseName);
     }
     
-    private const string CurrentTimestampSql = "CURRENT_TIMESTAMP";
+    public IMongoCollection<Chat> Chats =>
+        _database.GetCollection<Chat>("Chats");
+
+    public IMongoCollection<Message> Messages =>
+        _database.GetCollection<Message>("Messages");
+
+    public IMongoCollection<TaskItem> Tasks =>
+        _database.GetCollection<TaskItem>("Tasks");
+
+    public IMongoCollection<SimpleNote> Notes =>
+        _database.GetCollection<SimpleNote>("Notes");
+
+    public IMongoCollection<FileNote> FileNotes =>
+        _database.GetCollection<FileNote>("FileNotes");
+
+    public IMongoCollection<Notification> Notifications =>
+        _database.GetCollection<Notification>("Notifications");
+
+    public IMongoCollection<SpaceActivityLog> ActivityLogs =>
+        _database.GetCollection<SpaceActivityLog>("ActivityLogs");
+
+    public IMongoCollection<SpaceMembership> SpaceMemberships =>
+        _database.GetCollection<SpaceMembership>("SpaceMemberships");
+
+    public async Task CreateIndexesAsync()
+    {
+        var messageIndex = Builders<Message>.IndexKeys.Ascending(m => m.ChatId);
+        await Messages.Indexes.CreateOneAsync(new CreateIndexModel<Message>(messageIndex));
+
+        var notificationIndex = Builders<Notification>.IndexKeys.Ascending(n => n.UserId);
+        await Notifications.Indexes.CreateOneAsync(new CreateIndexModel<Notification>(notificationIndex));
+
+        var taskIndex = Builders<TaskItem>.IndexKeys.Ascending(t => t.SpaceId);
+        await Tasks.Indexes.CreateOneAsync(new CreateIndexModel<TaskItem>(taskIndex));
+
+        var membershipSpaceUserIndex = Builders<SpaceMembership>.IndexKeys
+            .Ascending(m => m.SpaceId).Ascending(m => m.UserId);
+        await SpaceMemberships.Indexes.CreateOneAsync(
+            new CreateIndexModel<SpaceMembership>(
+                membershipSpaceUserIndex,
+                new CreateIndexOptions { Unique = true }));
+    }
 }

@@ -38,7 +38,8 @@ public static class SpaceMapper
             Name = entity.Name,
             AvatarUrl = entity.AvatarUrl,
             Members = entity.Members.Select(x => x.ToDto()).ToList(),
-            Roles = entity.Roles.Select(x => x.ToDto()).ToList()
+            Roles = entity.Roles.Select(x => x.ToDto()).ToList(),
+            Subgroups = entity.Subgroups.Select(x => x.ToDto()).ToList(),
         };
     }
 

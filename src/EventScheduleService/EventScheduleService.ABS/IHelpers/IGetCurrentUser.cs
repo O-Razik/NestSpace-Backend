@@ -4,7 +4,7 @@ public interface IGetCurrentUser
 {
     Guid UserId();
     
-    Task<Guid> EnsureModerator(Guid spaceId);
+    Task<Guid> EnsureModeratorAsync(Guid spaceId);
     
     bool IsAuthenticated { get; }
 }

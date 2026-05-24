@@ -4,20 +4,21 @@ using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.IServices;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using ChatNotifyService.BLL.Mappers;
 
 namespace ChatNotifyService.BLL.Services;
 
 public class MessageService(
     IMessageRepository messageRepository,
     IMessageReadRepository messageReadRepository,
-    ICreateMapper<Message, MessageCreateDto> messageCreateMapper,
+    IChatRepository chatRepository,
     IChatNotificationService chatNotificationService,
-    IDateTimeProvider dateTimeProvider
-) : IMessageService
+    IRealtimeBroadcaster broadcaster,
+    IDateTimeProvider dateTimeProvider) : IMessageService
 {
     private const int MinPageSize = 10;
     private const int MaxPageSize = 100;
-    
+
     public async Task<IEnumerable<Message>> GetAllMessagesAsync(Guid chatId, int pageNumber, int pageSize)
     {
         Guard.AgainstEmptyGuid(chatId);
@@ -49,9 +50,16 @@ public class MessageService(
     public async Task<Message> SendMessageAsync(MessageCreateDto message)
     {
         Guard.AgainstNull(message);
-        var createdMessage = await messageRepository.CreateAsync(messageCreateMapper.ToEntity(message));
-        await chatNotificationService.NotifyMessageSentAsync(createdMessage);
-        return createdMessage;
+        var created = await messageRepository.CreateAsync(message.ToEntity());
+        await chatNotificationService.NotifyMessageSentAsync(created.ToShortDto());
+
+        var chat = await chatRepository.GetRawByIdAsync(created.ChatId);
+        if (chat is not null)
+        {
+            await broadcaster.BroadcastChatMessageAsync(chat, created);
+        }
+
+        return created;
     }
 
     public async Task<Message?> EditMessageAsync(Message updatedMessage)
@@ -59,13 +67,12 @@ public class MessageService(
         Guard.AgainstNull(updatedMessage);
         Guard.AgainstEmptyGuid(updatedMessage.Id);
 
-        updatedMessage.ModifiedAt = dateTimeProvider.UtcNow.DateTime;
+        updatedMessage.ModifiedAt = dateTimeProvider.UtcNow.UtcDateTime;
 
         var message = await messageRepository.UpdateAsync(updatedMessage);
-
-        if (message != null)
+        if (message is not null)
         {
-            await chatNotificationService.NotifyMessageEditedAsync(message);
+            await chatNotificationService.NotifyMessageEditedAsync(message.ToShortDto());
         }
 
         return message;
@@ -76,31 +83,36 @@ public class MessageService(
         Guard.AgainstEmptyGuid(messageId);
         Guard.AgainstEmptyGuid(readerId);
 
+        var message = await messageRepository.GetByIdAsync(messageId);
         var read = await messageReadRepository.MarkAsReadAsync(messageId, readerId);
-        await chatNotificationService.NotifyMessageReadAsync(messageId, readerId);
+
+        if (message is not null)
+        {
+            await chatNotificationService.NotifyMessageReadAsync(message.ChatId, messageId, readerId);
+        }
+
         return read;
     }
 
-    public async Task<IEnumerable<MessageRead>> MarkMessagesAsReadAsync(Guid chatId, Guid readerId, DateTime upToTime)
+    public async Task<IEnumerable<MessageRead>> MarkMessagesAsReadAsync(Guid chatId, Guid readerId, DateTimeOffset upToTime)
     {
         Guard.AgainstEmptyGuid(chatId);
         Guard.AgainstEmptyGuid(readerId);
         var unreadMessages = await messageRepository.GetUnreadMessagesAsync(chatId, readerId);
-        var messagesToMark = unreadMessages.Where(m => m.SentAt <= upToTime);
+        var cutoff = upToTime.UtcDateTime;
+        var messagesToMark = unreadMessages.Where(m => m.CreatedAt <= cutoff);
         return await messageReadRepository.MarkAsReadsAsync(messagesToMark, readerId);
     }
-
 
     public async Task<bool> DeleteMessageAsync(Guid messageId)
     {
         Guard.AgainstEmptyGuid(messageId);
 
+        var message = await messageRepository.GetByIdAsync(messageId);
         var deleted = await messageRepository.DeleteAsync(messageId);
 
-        if (deleted)
-        {
-            await chatNotificationService.NotifyMessageDeletedAsync(messageId);
-        }
+        if (deleted && message is not null)
+            await chatNotificationService.NotifyMessageDeletedAsync(message.ChatId, messageId);
 
         return deleted;
     }

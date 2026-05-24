@@ -13,5 +13,6 @@ public class UserDtoShort
 
 public class UserDto : UserDtoShort
 {
+    public bool HasPassword { get; set; }
     public ICollection<ExternalLoginDto> ExternalLogins { get; set; } = new List<ExternalLoginDto>();
 }

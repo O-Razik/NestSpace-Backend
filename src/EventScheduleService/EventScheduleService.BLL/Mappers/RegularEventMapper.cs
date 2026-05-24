@@ -25,6 +25,7 @@ public class RegularEventMapper(
             Duration = source.Duration,
             Day = source.Day,
             Frequency = source.Frequency,
+            ReferenceDate = source.ReferenceDate,
             Tags = source.Tags.Select(tagMapper.ToDto).ToList()
         };
     }
@@ -44,6 +45,7 @@ public class RegularEventMapper(
             Duration = dto.Duration,
             Day = dto.Day,
             Frequency = dto.Frequency,
+            ReferenceDate = dto.ReferenceDate,
             Tags = dto.Tags.Select(tagMapper.ToEntity).ToList()
         };
     }
@@ -63,6 +65,7 @@ public class RegularEventMapper(
             Duration = createDto.Duration,
             Day = createDto.Day,
             Frequency = createDto.Frequency,
+            ReferenceDate = createDto.ReferenceDate,
             Tags = createDto.Tags.Select(tagMapper.ToEntity).ToList()
         };
     }

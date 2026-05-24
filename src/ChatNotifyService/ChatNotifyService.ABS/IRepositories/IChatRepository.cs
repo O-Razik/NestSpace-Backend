@@ -6,13 +6,15 @@ public interface IChatRepository
 {
     Task<IEnumerable<Chat>> GetAllAsync(Guid spaceId, Guid memberId);
     
-    Task<Chat?> GetByIdAsync(Guid chatId,  Guid memberId);
-    
+    Task<Chat?> GetByIdAsync(Guid chatId, Guid memberId);
+
+    Task<Chat?> GetRawByIdAsync(Guid chatId);
+
     Task<Chat> CreateAsync(Chat chat);
     
-    Task<Chat?> UpdateAsync(Chat updatedChat);
+    Task<Chat?> UpdateAsync(Chat chat);
     
-    Task<bool> DeleteAsync(Chat chat);
+    Task<bool> DeleteAsync(Guid spaceId, Guid chatId);
     
     Task<bool> DeleteBySpaceIdAsync(Guid spaceId);
 }

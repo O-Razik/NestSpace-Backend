@@ -2,7 +2,7 @@ using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.DAL.Data;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace ChatNotifyService.DAL.Repositories;
 
@@ -13,77 +13,79 @@ public class MessageReadRepository(
 {
     public async Task<IEnumerable<MessageRead>> GetAllAsync(Guid messageId)
     {
-        return await context.MessageReads
-            .Where(r => r.MessageId == messageId)
-            .Include(r => r.Reader)
-            .ToListAsync();
+        var message = await context.Messages
+            .Find(m => m.Id == messageId)
+            .Project(m => m.ReadBy)
+            .FirstOrDefaultAsync();
+
+        return message ?? new List<MessageRead>();
     }
 
     public async Task<MessageRead?> GetByIdAsync(Guid messageId, Guid readerId)
     {
-        return await context.MessageReads
-            .Include(r => r.Reader)
-            .FirstOrDefaultAsync(r => r.MessageId == messageId && r.ReaderId == readerId);
+        var message = await context.Messages
+            .Find(m => m.Id == messageId)
+            .Project(m => m.ReadBy)
+            .FirstOrDefaultAsync();
+
+        return message?.FirstOrDefault(r => r.ReaderId == readerId);
     }
 
     public async Task<bool> ExistsAsync(Guid messageId, Guid readerId)
     {
-        return await context.MessageReads
-            .AnyAsync(r => r.MessageId == messageId && r.ReaderId == readerId);
+        return await context.Messages
+            .Find(m => m.Id == messageId && m.ReadBy.Any(r => r.ReaderId == readerId))
+            .AnyAsync();
     }
 
     public async Task<MessageRead> MarkAsReadAsync(Guid messageId, Guid readerId)
     {
-        // If exists → return existing record
-        var existing = await GetByIdAsync(messageId, readerId);
-        if (existing != null)
+        var readRecord = new MessageRead
         {
-            return existing;
-        }
-
-        // Create new record
-        var messageRead = new MessageRead
-        {
-            MessageId = messageId,
             ReaderId = readerId,
-            ReadAt = dateTimeProvider.UtcNow.DateTime
+            ReadAt = dateTimeProvider.UtcNow.UtcDateTime
         };
 
-        context.MessageReads.Add(messageRead);
-        await context.SaveChangesAsync();
+        var filter = Builders<Message>.Filter.And(
+            Builders<Message>.Filter.Eq(m => m.Id, messageId),
+            Builders<Message>.Filter.Not(Builders<Message>.Filter.ElemMatch(m => m.ReadBy, r => r.ReaderId == readerId))
+        );
 
-        return messageRead;
+        var update = Builders<Message>.Update.Push(m => m.ReadBy, readRecord);
+        var result = await context.Messages.UpdateOneAsync(filter, update);
+
+        if (result.ModifiedCount == 0)
+        {
+            return await GetByIdAsync(messageId, readerId) ?? readRecord;
+        }
+
+        return readRecord;
     }
 
     public async Task<IEnumerable<MessageRead>> MarkAsReadsAsync(IEnumerable<Message> messages, Guid readerId)
     {
-        var toInsert = new List<MessageRead>();
-
-        foreach (var messageId in messages.Select(m => m.Id))
+        var messageIds = messages.Select(m => m.Id).ToList();
+        
+        if (messageIds.Count == 0)
         {
-            var exists = await context.MessageReads
-                .AnyAsync(r => r.MessageId == messageId && r.ReaderId == readerId);
-
-            if (exists)
-            {
-                continue;
-            }
-
-            toInsert.Add(new MessageRead
-            {
-                MessageId = messageId,
-                ReaderId = readerId,
-                ReadAt = dateTimeProvider.UtcNow.DateTime
-            });
+            return new List<MessageRead>();
         }
 
-        if (toInsert.Count <= 0)
+        var readRecord = new MessageRead
         {
-            return toInsert;
-        }
-        context.MessageReads.AddRange(toInsert);
-        await context.SaveChangesAsync();
+            ReaderId = readerId,
+            ReadAt = dateTimeProvider.UtcNow.UtcDateTime
+        };
 
-        return toInsert;
+        var filter = Builders<Message>.Filter.And(
+            Builders<Message>.Filter.In(m => m.Id, messageIds),
+            Builders<Message>.Filter.Not(Builders<Message>.Filter.ElemMatch(m => m.ReadBy, r => r.ReaderId == readerId))
+        );
+
+        var update = Builders<Message>.Update.Push(m => m.ReadBy, readRecord);
+
+        await context.Messages.UpdateManyAsync(filter, update);
+
+        return messageIds.Select(_ => readRecord).ToList();
     }
 }

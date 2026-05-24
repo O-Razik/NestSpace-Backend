@@ -23,7 +23,7 @@ public class CategoryCreateDtoValidator : AbstractValidator<CategoryCreateDto>
             .WithMessage("Description contains invalid characters.");
     }
 
-    private const string AllowedCharactersPattern = @"^[a-zA-Z0-9\s\p{P}]*$";
+    private const string AllowedCharactersPattern = @"^[\p{L}\d\s\p{P}]*$";
     private const int MaxNameLength = 50;
     private const int MaxDescriptionLength = 200;
 }

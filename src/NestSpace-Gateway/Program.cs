@@ -30,7 +30,6 @@ public class Program
 
         var app = builder.Build();
 
-        // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
@@ -38,8 +37,9 @@ public class Program
         }
 
         app.UseHttpsRedirection();
-        app.UseAuthorization();
         app.UseCors("AllowAll");
+        app.UseWebSockets();
+        app.UseAuthorization();
         
         app.MapGet("/health", () =>
         {

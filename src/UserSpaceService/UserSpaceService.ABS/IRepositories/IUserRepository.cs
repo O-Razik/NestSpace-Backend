@@ -20,7 +20,9 @@ public interface IUserRepository
     Task<User> CreateAsync(string username, string email, Provider provider, string providerUserId);
 
     Task<User> AddExternalLoginAsync(User user, Provider provider, string providerUserId);
-    
+
+    Task<bool> RemoveExternalLoginAsync(Guid userId, Guid loginId);
+
     Task<User?> UpdateAsync(User updatedUser);
     
     Task<bool> DeleteAsync(Guid userId);

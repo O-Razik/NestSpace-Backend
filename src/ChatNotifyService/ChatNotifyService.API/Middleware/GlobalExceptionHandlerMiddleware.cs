@@ -6,13 +6,6 @@ using ChatNotifyService.ABS.IHelpers;
 
 namespace ChatNotifyService.API.Middleware;
 
-/// <summary>
-/// Middleware to handle exceptions globally and return appropriate HTTP responses.
-/// </summary>
-/// <param name="next"></param>
-/// <param name="logger"></param>
-/// <param name="environment"></param>
-/// <param name="dateTime"></param>
 public class GlobalExceptionHandlerMiddleware(
     RequestDelegate next,
     ILogger<GlobalExceptionHandlerMiddleware> logger,
@@ -24,19 +17,16 @@ public class GlobalExceptionHandlerMiddleware(
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
     
-    /// <summary>
-    /// Middleware to handle exceptions globally and return appropriate HTTP responses.
-    /// </summary>
-    /// <param name="context"></param>
     public async Task InvokeAsync(HttpContext context)
     {
         try
         {
             await next(context);
         }
-        catch (Exception ex) when (ex is ArgumentNullException || ex is InvalidOperationException)
+        catch (Exception ex)
         {
-            logger.LogError(ex, "An unexpected error occurred: {Message}", ex.Message);
+            logger.LogError(ex, "Unhandled exception on {Method} {Path}: {Message}",
+                context.Request.Method, context.Request.Path, ex.Message);
             await HandleExceptionAsync(context, ex);
         }
     }

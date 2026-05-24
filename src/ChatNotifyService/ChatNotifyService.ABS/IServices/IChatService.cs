@@ -11,7 +11,7 @@ public interface IChatService
     
     Task<Chat> CreateChatAsync(ChatCreateDto chat);
     
-    Task<Chat?> UpdateChatAsync(Chat updatedChat);
+    Task<Chat?> UpdateChatAsync(Chat updatedChat, Guid memberId);
     
     Task<bool> DeleteChatAsync(Guid chatId, Guid memberId);
     
@@ -26,4 +26,6 @@ public interface IChatService
     Task<ChatMember?> UpdateChatMemberAsync(MemberDtoShort updatedChatMember);
     
     Task<bool> RemoveMemberFromChatAsync(Guid chatId, Guid memberId);
+    
+    Task<bool> RemoveMemberFromChatsAsync(Guid spaceId, Guid memberId);
 }

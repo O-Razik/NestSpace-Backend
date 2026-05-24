@@ -13,5 +13,12 @@ public class MemberDtoShort
 
 public class MemberDto : MemberDtoShort
 {
-    public DateTime JoinedAt { get; set; }
+    public DateTimeOffset JoinedAt { get; set; }
+}
+
+public class MemberCreateDto
+{
+    public Guid MemberId { get; set; }
+    
+    public PermissionLevel PermissionLevel { get; set; }
 }

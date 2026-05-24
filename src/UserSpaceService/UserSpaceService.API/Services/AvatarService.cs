@@ -1,8 +1,9 @@
 using UserSpaceService.ABS.IServices;
+using UserSpaceService.BLL.Localization;
 
 namespace UserSpaceService.API.Services;
 
-public class AvatarService(IWebHostEnvironment env) : IAvatarService
+public class AvatarService(IWebHostEnvironment env, ITranslator t) : IAvatarService
 {
     private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
     private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
@@ -12,10 +13,14 @@ public class AvatarService(IWebHostEnvironment env) : IAvatarService
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
 
         if (!AllowedExtensions.Contains(ext))
-            throw new InvalidOperationException($"File type '{ext}' is not allowed. Allowed types: jpg, jpeg, png, webp.");
+        {
+            throw new InvalidOperationException(t.Get("avatar.invalidType", ext));
+        }
 
         if (fileSize > MaxFileSizeBytes)
-            throw new InvalidOperationException("File size cannot exceed 5 MB.");
+        {
+            throw new InvalidOperationException(t.Get("avatar.tooLarge", MaxFileSizeBytes / (1024 * 1024)));
+        }
 
         var avatarDir = Path.Combine(GetWebRootPath(), "avatars", category);
         Directory.CreateDirectory(avatarDir);
@@ -32,15 +37,30 @@ public class AvatarService(IWebHostEnvironment env) : IAvatarService
     public Task DeleteAvatarAsync(string? avatarUrl)
     {
         if (string.IsNullOrEmpty(avatarUrl))
+        {
             return Task.CompletedTask;
+        }
 
-        var relativePath = avatarUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.Combine(GetWebRootPath(), relativePath);
-
+        var fullPath = ResolveDiskPath(avatarUrl);
         if (File.Exists(fullPath))
+        {
             File.Delete(fullPath);
+        }
 
         return Task.CompletedTask;
+    }
+
+    public bool AvatarFileExists(string? avatarUrl)
+    {
+        if (string.IsNullOrEmpty(avatarUrl)) return true;
+        if (Uri.TryCreate(avatarUrl, UriKind.Absolute, out _)) return true; // external URL — assume valid
+        return File.Exists(ResolveDiskPath(avatarUrl));
+    }
+
+    private string ResolveDiskPath(string avatarUrl)
+    {
+        var relativePath = avatarUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+        return Path.Combine(GetWebRootPath(), relativePath);
     }
 
     private string GetWebRootPath()

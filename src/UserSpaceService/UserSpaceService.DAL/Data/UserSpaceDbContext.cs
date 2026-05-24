@@ -29,7 +29,6 @@ public class UserSpaceDbContext : DbContext
     
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Space
         modelBuilder.Entity<Space>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -42,7 +41,6 @@ public class UserSpaceDbContext : DbContext
                 .HasForeignKey(e => e.SpaceId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // User
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -61,23 +59,18 @@ public class UserSpaceDbContext : DbContext
             entity.HasIndex(e => e.NormalizedUsername).IsUnique();
         });
         
-        // enum Provider
-        modelBuilder.HasPostgresEnum(
-            null, "provider",
-            ["google", "microsoft"]
-        );
-        
-        // ExternalLogin
         modelBuilder.Entity<ExternalLogin>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Provider)
-                .HasConversion<string>()
-                .HasColumnType("provider");
+                .HasConversion(
+                    v => v.ToString().ToUpperInvariant(),
+                    v => Enum.Parse<Provider>(v, true)
+                )
+                .HasColumnType("text");
             entity.Property(e => e.ProviderKey).HasMaxLength(MaxStringLength);
         });
 
-        // SpaceRole
         modelBuilder.Entity<SpaceRole>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -88,7 +81,6 @@ public class UserSpaceDbContext : DbContext
                 .HasConversion<long>();
         });
 
-        // SpaceMember
         modelBuilder.Entity<SpaceMember>(entity =>
         {             
             entity.HasKey(e => new { e.SpaceId, e.UserId });
@@ -102,7 +94,6 @@ public class UserSpaceDbContext : DbContext
                 .HasForeignKey(sm => sm.RoleId).OnDelete(DeleteBehavior.Restrict);
         });
         
-        // Subgroup
         modelBuilder.Entity<Subgroup>(entity =>
         {
             entity.HasKey(e => e.Id);

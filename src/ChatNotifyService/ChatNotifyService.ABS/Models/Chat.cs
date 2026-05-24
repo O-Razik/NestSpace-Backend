@@ -1,19 +1,19 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace ChatNotifyService.ABS.Models;
 
 public class Chat
 {
-    [Key]
-    [Column("chat_id")]
-    public Guid Id { get; set; }
+    [BsonId]
+    [BsonRepresentation(BsonType.String)]
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-    [Column("space_id")]
+    [BsonRepresentation(BsonType.String)]
     public Guid SpaceId { get; set; }
 
-    [Column("name")]
-    public string Name { get; set; } = null!;
+    public string Name { get; set; } = String.Empty;
 
-    public ICollection<ChatMember> Members { get; set; } = new List<ChatMember>();
+    public IList<ChatMember> Members { get; set; } = new List<ChatMember>();
 }
+

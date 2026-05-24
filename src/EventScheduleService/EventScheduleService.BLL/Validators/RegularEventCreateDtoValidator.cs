@@ -38,7 +38,7 @@ public class RegularEventCreateDtoValidator : AbstractValidator<RegularEventCrea
             .WithMessage("Category ID must be a valid GUID.");
     }
 
-    private const string AllowedCharactersPattern = @"^[a-zA-Z0-9\s\p{P}]*$";
+    private const string AllowedCharactersPattern = @"^[\p{L}\d\s\p{P}]*$";
     private const int MaxTitleLength = 100;
     private const int MaxDescriptionLength = 500;
 }

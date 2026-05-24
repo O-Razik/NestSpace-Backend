@@ -26,22 +26,6 @@ public static class Guard
     }
 
     /// <summary>
-    /// Ensures the string is not null or empty.
-    /// </summary>
-    /// <exception cref="BadRequestException">Thrown when the string is null or empty.</exception>
-    public static string AgainstNullOrEmpty(
-        [NotNull] string? value,
-        [CallerArgumentExpression(nameof(value))] string? parameterName = null)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            throw new BadRequestException($"{parameterName} cannot be null or empty.");
-        }
-        
-        return value;
-    }
-
-    /// <summary>
     /// Ensures the string is not null or whitespace.
     /// </summary>
     /// <exception cref="BadRequestException">Thrown when the string is null or whitespace.</exception>
@@ -87,6 +71,22 @@ public static class Guard
         }
         
         return value.Value;
+    }
+    
+    /// <summary>
+    /// Ensures the string is not null or empty.
+    /// </summary>
+    /// <exception cref="BadRequestException">Thrown when the string is null or empty.</exception>
+    public static string AgainstNullOrEmpty(
+        [NotNull] string? value,
+        [CallerArgumentExpression(nameof(value))] string? parameterName = null)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            throw new BadRequestException($"{parameterName} cannot be null or empty.");
+        }
+        
+        return value;
     }
 
     /// <summary>

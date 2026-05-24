@@ -1,26 +1,23 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace ChatNotifyService.ABS.Models;
 
 public class SpaceActivityLog
 {
-    [Key]
-    [Column("log_id")]
-    public Guid Id { get; set; }
+    [BsonId]
+    [BsonRepresentation(BsonType.String)]
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-    [Column("space_id")]
+    [BsonRepresentation(BsonType.String)]
     public Guid SpaceId { get; set; }
-    
-    [Column("member_id")]
+
+    [BsonRepresentation(BsonType.String)]
     public Guid MemberId { get; set; }
 
-    [Column("type")]
-    public string Type { get; set; } = null!;
-    
-    [Column("description")]
-    public string Description { get; set; } = null!;
+    public string Type { get; set; } = string.Empty;
 
-    [Column("timestamp")]
+    public Dictionary<string, string> Params { get; set; } = new();
+
     public DateTime Timestamp { get; set; }
 }

@@ -8,6 +8,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\EventScheduleService.ABS\EventScheduleService.ABS.csproj" />
+      <ProjectReference Include="..\..\NestSpace.Contracts\NestSpace.Contracts.csproj" />
     </ItemGroup>
 
     <ItemGroup>

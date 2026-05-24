@@ -14,7 +14,8 @@ public static class SpaceRoleMapper
             Id = dto.Id,
             SpaceId = dto.SpaceId,
             Name = dto.Name,
-            RolePermissions = dto.RolePermissions,
+            RolePermissions = (Permission)dto.RolePermissions,
+            IsSystem = dto.IsSystem,
         };
     }
 
@@ -26,7 +27,8 @@ public static class SpaceRoleMapper
             Id = entity.Id,
             SpaceId = entity.SpaceId,
             Name = entity.Name,
-            RolePermissions = entity.RolePermissions,
+            RolePermissions = (long)entity.RolePermissions,
+            IsSystem = entity.IsSystem,
         };
     }
 }

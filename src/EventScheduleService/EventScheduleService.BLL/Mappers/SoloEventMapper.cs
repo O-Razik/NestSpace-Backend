@@ -1,6 +1,7 @@
 using EventScheduleService.ABS.Dtos;
 using EventScheduleService.ABS.IHelpers;
 using EventScheduleService.ABS.Models;
+using NestSpace.Contracts.Json;
 
 namespace EventScheduleService.BLL.Mappers;
 
@@ -18,8 +19,8 @@ public class SoloEventMapper(
             SubgroupId = source.SubgroupId,
             Title = source.Title,
             Description = source.Description,
-            StartDate = source.StartDate,
-            EndDate = source.EndDate,
+            StartDate = source.StartDate.ToUtcOffset(),
+            EndDate = source.EndDate.ToUtcOffset(),
             IsYearly = source.IsYearly,
             Tags = source.Tags.Select(tagMapper.ToDto).ToList()
         };
@@ -35,8 +36,8 @@ public class SoloEventMapper(
             SubgroupId = dto.SubgroupId,
             Title = dto.Title,
             Description = dto.Description,
-            StartDate = dto.StartDate,
-            EndDate = dto.EndDate,
+            StartDate = dto.StartDate.ToUtcDateTime(),
+            EndDate = dto.EndDate.ToUtcDateTime(),
             IsYearly = dto.IsYearly,
             Tags = dto.Tags.Select(tagMapper.ToEntity).ToList()
         };
@@ -52,8 +53,8 @@ public class SoloEventMapper(
             SubgroupId = dto.SubgroupId,
             Title = dto.Title,
             Description = dto.Description,
-            StartDate = dto.StartDate,
-            EndDate = dto.EndDate,
+            StartDate = dto.StartDate.ToUtcDateTime(),
+            EndDate = dto.EndDate.ToUtcDateTime(),
             IsYearly = dto.IsYearly,
             Tags = dto.Tags.Select(tagMapper.ToEntity).ToList()
         };

@@ -1,15 +1,12 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
 
 namespace ChatNotifyService.BLL.Mappers;
 
-public class ChatMapper(
-    ChatMemberMapper chatMemberMapper)
-    : IBigMapper<Chat, ChatDto, ChatDtoShort>, ICreateMapper<Chat, ChatCreateDto>
+public static class ChatMapper
 {
-    public ChatDto ToDto(Chat source)
+    public static ChatDto ToDto(this Chat source)
     {
         Guard.AgainstNull(source);
         return new ChatDto
@@ -18,24 +15,11 @@ public class ChatMapper(
             SpaceId = source.SpaceId,
             Name = source.Name,
             Members = source.Members
-                .Select(chatMemberMapper.ToDto).ToList()
+                .Select(m => m.ToDto()).ToList()
         };
     }
 
-    public Chat ToEntity(ChatDto dto)
-    {
-        Guard.AgainstNull(dto);
-        return new Chat
-        {
-            Id = dto.Id,
-            SpaceId = dto.SpaceId,
-            Name = dto.Name,
-            Members = dto.Members
-                .Select(chatMemberMapper.ToEntity).ToList()
-        };
-    }
-
-    public ChatDtoShort ToShortDto(Chat source)
+    public static ChatDtoShort ToShortDto(this Chat source)
     {
         return new ChatDtoShort
         {
@@ -45,7 +29,7 @@ public class ChatMapper(
         };
     }
 
-    public Chat ToEntity(ChatDtoShort dto)
+    public static Chat ToEntity(this ChatDtoShort dto)
     {
         return new Chat
         {
@@ -55,7 +39,7 @@ public class ChatMapper(
         };
     }
     
-    public Chat ToEntity(ChatCreateDto dto)
+    public static Chat ToEntity(this ChatCreateDto dto)
     {
         Guard.AgainstNull(dto);
         return new Chat
@@ -73,6 +57,19 @@ public class ChatMapper(
                     };
                     return member;
                 }).ToList()
+        };
+    }
+    
+    public static Chat ToEntity(this ChatDto dto)
+    {
+        Guard.AgainstNull(dto);
+        return new Chat
+        {
+            Id = dto.Id,
+            SpaceId = dto.SpaceId,
+            Name = dto.Name,
+            Members = dto.Members
+                .Select(m => m.ToEntity()).ToList()
         };
     }
 }

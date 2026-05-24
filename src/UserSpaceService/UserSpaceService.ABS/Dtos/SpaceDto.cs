@@ -12,6 +12,8 @@ public class SpaceDtoShort
 public class SpaceDto : SpaceDtoShort
 {
     public ICollection<SpaceMemberDto> Members { get; set; } = [];
-    
+
     public ICollection<SpaceRoleDto> Roles { get; set; } = [];
+
+    public ICollection<SubgroupDto> Subgroups { get; set; } = [];
 }

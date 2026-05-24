@@ -1,15 +1,8 @@
 namespace ChatNotifyService.ABS.Dtos;
 
-public class MessageReadDtoShort
+public class MessageReadDto
 {
-    public Guid MessageId { get; set; }
-    
     public Guid ReaderId { get; set; }
-    
-    public DateTime ReadAt { get; set; }
-}
 
-public class MessageReadDto : MessageReadDtoShort
-{
-    public MemberDto Reader { get; set; } = null!;
+    public DateTimeOffset ReadAt { get; set; }
 }

@@ -1,24 +1,19 @@
-using ChatNotifyService.ABS.Models;
+using ChatNotifyService.ABS.Dtos;
 
 namespace ChatNotifyService.ABS.IServices;
 
 public interface IChatNotificationService
 {
-    Task NotifyMessageSentAsync(Message message);
-    
-    Task NotifyMessageEditedAsync(Message message);
-    
-    Task NotifyMessageDeletedAsync(Guid messageId);
-    
-    Task NotifyMessageReadAsync(Guid messageId, Guid readerId);
-    
-    Task NotifyChatUpdatedAsync(Chat chat);
-    
+    Task NotifyMessageSentAsync(MessageDtoShort message);
+    Task NotifyMessageEditedAsync(MessageDtoShort message);
+    Task NotifyMessageDeletedAsync(Guid chatId, Guid messageId);
+    Task NotifyMessageReadAsync(Guid chatId, Guid messageId, Guid readerId);
+
+    Task NotifyChatUpdatedAsync(ChatDto chat);
     Task NotifyChatDeletedAsync(Guid chatId);
-    
-    Task NotifyMemberAddedAsync(Guid chatId, ChatMember member);
-    
+
+    Task NotifyMemberAddedAsync(Guid chatId, MemberDto member);
     Task NotifyMemberRemovedAsync(Guid chatId, Guid memberId);
-    
+
     Task NotifyChatsDeletedBySpaceIdAsync(Guid spaceId);
 }

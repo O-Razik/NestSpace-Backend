@@ -8,7 +8,7 @@ public interface IEventCategoryRepository
     
     Task<EventCategory?> GetByIdAsync(Guid eventId);
     
-    Task<EventCategory> AddAsync(Guid spaceId, string title, string description);
+    Task<EventCategory> AddAsync(Guid spaceId, string title, string description, string color, string icon);
     
     Task<EventCategory?> UpdateAsync(EventCategory updatedEvent);
     

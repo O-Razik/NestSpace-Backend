@@ -7,17 +7,11 @@ public class ChatCreateDtoValidator : AbstractValidator<ChatCreateDto>
 {
     public ChatCreateDtoValidator()
     {
-        RuleFor(x => x.SpaceId)
-            .NotEmpty().WithMessage("SpaceId is required.");
-        
         RuleFor(x => x.Name)
             .NotEmpty().WithMessage("Name is required.")
             .MaximumLength(MaxNameLength).WithMessage("Name is invalid.")
             .MinimumLength(MinNameLength).WithMessage("Name is too short.");
 
-        RuleFor(x => x.Members)
-            .NotEmpty().WithMessage("Member cannot be empty.");
-        
         RuleForEach(x => x.Members).ChildRules(member =>
         {
             member.RuleFor(m => m.MemberId)

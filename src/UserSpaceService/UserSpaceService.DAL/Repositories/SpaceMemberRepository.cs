@@ -17,6 +17,27 @@ public class SpaceMemberRepository(UserSpaceDbContext context, IDateTimeProvider
             .FirstOrDefaultAsync(sm => sm.SpaceId == spaceId && sm.UserId == userId);
     }
 
+    public async Task<IReadOnlyList<SpaceMember>> GetByRoleAsync(Guid roleId)
+    {
+        return await context.SpaceMembers
+            .Where(sm => sm.RoleId == roleId)
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<SpaceMember>> GetAllAsync()
+    {
+        return await context.SpaceMembers.ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<SpaceMember>> GetBySpaceAsync(Guid spaceId)
+    {
+        return await context.SpaceMembers
+            .Where(sm => sm.SpaceId == spaceId)
+            .Include(sm => sm.Role)
+            .Include(sm => sm.User)
+            .ToListAsync();
+    }
+
     public async Task<SpaceMember> CreateAsync(Guid spaceId, Guid userId, Guid roleId)
     {
         var spaceMember = new SpaceMember
@@ -34,7 +55,6 @@ public class SpaceMemberRepository(UserSpaceDbContext context, IDateTimeProvider
 
     public async Task<SpaceMember?> UpdateAsync(SpaceMember spaceMember)
     {
-        // 🔧 Composite Key: (SpaceId, UserId) не (Id)
         var existingSpaceMember = await context.SpaceMembers.FindAsync(spaceMember.SpaceId, spaceMember.UserId);
         if (existingSpaceMember == null)
         {

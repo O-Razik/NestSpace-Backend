@@ -8,24 +8,16 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EventScheduleService.API.Controllers;
 
-/// <summary>
-/// Controller for managing and schedules and theirs regular events within a space.
-/// </summary>
-/// <param name="regularEventService"></param>
-/// <param name="regularEventMapper"></param>
 [Authorize]
 [Route("api/space/{spaceId:guid}/[controller]")]
 [ApiController]
 public class RegularEventController(
     IRegularEventService regularEventService,
-    IMapper<RegularEvent, RegularEventDto> regularEventMapper)
+    ISpaceEventSettingsService settingsService,
+    IMapper<RegularEvent, RegularEventDto> regularEventMapper,
+    IGetCurrentUser currentUser)
     : ControllerBase
 {
-    /// <summary>
-    /// Gets all regular events associated with a specific space by its ID.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <returns></returns>
     [HttpGet("all")]
     [ProducesResponseType(typeof(IEnumerable<RegularEventDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -36,11 +28,6 @@ public class RegularEventController(
         return Ok(events.Select(regularEventMapper.ToDto));
     }
 
-    /// <summary>
-    /// Gets full information about a regular event by its ID.
-    /// </summary>
-    /// <param name="eventId"></param>
-    /// <returns></returns>
     [HttpGet("{eventId:guid}")]
     [ProducesResponseType(typeof(RegularEventDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -54,61 +41,90 @@ public class RegularEventController(
             NotFound();
     }
 
-    /// <summary>
-    /// Creates a new regular event in the specified schedule with the provided details.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="newCategory"></param>
-    /// <returns></returns>
     [HttpPost("create")]
     [ProducesResponseType(typeof(RegularEventDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<RegularEventDto>> CreateRegularEventAsync([FromRoute] Guid spaceId, [FromBody] RegularEventCreateDto newRegularEvent)
     {
         Guard.AgainstEmptyGuid(spaceId);
-        var createdEvent = await regularEventService.CreateRegularEventAsync(newRegularEvent);
-        return Created(
-            new Uri("regular_event/" + createdEvent.Id),
-            regularEventMapper.ToDto(createdEvent));
+        newRegularEvent.SpaceId = spaceId;
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var createdEvent = await regularEventService.CreateRegularEventAsync(newRegularEvent, userId);
+        return StatusCode(StatusCodes.Status201Created, regularEventMapper.ToDto(createdEvent));
     }
 
-    /// <summary>
-    /// Updates an existing regular event with the provided details.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="updatedEvent"></param>
-    /// <returns></returns>
     [HttpPut("update")]
     [ProducesResponseType(typeof(RegularEventDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RegularEventDto>> UpdateRegularEventAsync([FromRoute] Guid spaceId, [FromBody] RegularEventDto updatedEvent)
+    public async Task<ActionResult<RegularEventDto>> UpdateRegularEventAsync(
+        [FromRoute] Guid spaceId, [FromBody] UpdateRegularEventDto dto)
     {
         Guard.AgainstEmptyGuid(spaceId);
-        Guard.AgainstEmptyGuid(updatedEvent.Id);
-        if (updatedEvent.Id != spaceId)
+        Guard.AgainstEmptyGuid(dto.Id);
+        if (dto.SpaceId != spaceId)
+            return BadRequest("SpaceId mismatch.");
+
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+
+        var existing = await regularEventService.GetRegularEventByIdAsync(dto.Id);
+        if (existing == null) return NotFound("Regular event not found.");
+
+        var entity = new RegularEvent
         {
-            return BadRequest("Event ID in the body does not match the space ID in the route.");
-        }
-        var result = await regularEventService.UpdateRegularEventAsync(regularEventMapper.ToEntity(updatedEvent));
+            Id            = dto.Id,
+            SpaceId       = spaceId,
+            CategoryId    = dto.CategoryId,
+            SubgroupId    = dto.SubgroupId,
+            TimeZone      = existing.TimeZone,
+            Title         = dto.Title,
+            Description   = dto.Description,
+            StartTime     = dto.StartTime,
+            Duration      = dto.Duration,
+            Day           = dto.Day,
+            Frequency     = dto.Frequency,
+            ReferenceDate = dto.ReferenceDate,
+            Tags          = dto.TagIds.Select(id => new EventTag { Id = id }).ToList(),
+        };
+
+        var result = await regularEventService.UpdateRegularEventAsync(entity, userId);
         return result == null
             ? NotFound("Regular event not found.")
             : Ok(regularEventMapper.ToDto(result));
     }
     
-    /// <summary>
-    /// Deletes a regular event by its ID.
-    /// </summary>
-    /// <param name="eventId"></param>
-    /// <returns></returns>
     [HttpDelete("{eventId:guid}/delete")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult> DeleteRegularEventAsync(Guid eventId)
+    public async Task<ActionResult> DeleteRegularEventAsync([FromRoute] Guid spaceId, Guid eventId)
     {
-        var result = await regularEventService.DeleteRegularEventAsync(eventId);
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await regularEventService.DeleteRegularEventAsync(eventId, userId);
         return result ?
-            Ok("Regular event deleted successfully.") : 
+            Ok("Regular event deleted successfully.") :
             NotFound("Regular event not found.");
+    }
+
+    [HttpGet("settings")]
+    [ProducesResponseType(typeof(SpaceEventSettingsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SpaceEventSettingsDto>> GetSettingsAsync(Guid spaceId)
+    {
+        var settings = await settingsService.GetBySpaceAsync(spaceId);
+        return Ok(settings ?? new SpaceEventSettingsDto { SpaceId = spaceId, NumeratorWeekStart = DateTimeOffset.UtcNow });
+    }
+
+    [HttpPut("settings")]
+    [ProducesResponseType(typeof(SpaceEventSettingsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<SpaceEventSettingsDto>> UpsertSettingsAsync(
+        [FromRoute] Guid spaceId,
+        [FromBody] UpdateSpaceEventSettingsDto dto)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        Guard.AgainstNull(dto);
+        dto.SpaceId = spaceId;
+        await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await settingsService.UpsertAsync(dto);
+        return Ok(result);
     }
 }

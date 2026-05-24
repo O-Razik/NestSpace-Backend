@@ -19,7 +19,7 @@ public interface IMessageService
     
     Task<MessageRead> MarkMessageAsReadAsync(Guid messageId, Guid readerId);
     
-    Task<IEnumerable<MessageRead>> MarkMessagesAsReadAsync(Guid chatId, Guid readerId, DateTime upToTime);
+    Task<IEnumerable<MessageRead>> MarkMessagesAsReadAsync(Guid chatId, Guid readerId, DateTimeOffset upToTime);
     
     Task<bool> DeleteMessageAsync(Guid messageId);
 }

@@ -92,7 +92,6 @@ public static class MicroserviceExtension
                 {
                     options.RecordException = true;
                 })
-                .AddEntityFrameworkCoreInstrumentation()
                 .AddSource("ChatNotifyService.*")
                 .AddSource("RabbitMQ.*")
                 .SetSampler(new AlwaysOnSampler())

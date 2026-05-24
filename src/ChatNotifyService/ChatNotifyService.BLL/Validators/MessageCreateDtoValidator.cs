@@ -7,12 +7,6 @@ public class MessageCreateDtoValidator : AbstractValidator<MessageCreateDto>
 {
     public MessageCreateDtoValidator()
     {
-        RuleFor(x => x.ChatId)
-            .NotEmpty().WithMessage("ChatId is required.");
-        
-        RuleFor(x => x.SenderId)
-            .NotEmpty().WithMessage("SenderId is required.");
-        
         RuleFor(x => x.Content)
             .NotEmpty().WithMessage("Content is required.")
             .MaximumLength(MaxContentLength).WithMessage("Content is invalid.")
