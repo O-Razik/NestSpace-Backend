@@ -11,8 +11,11 @@ public static class DbAccessExtension
         builder.Services.AddSingleton<ChatNotifyDbContext>(sp =>
         {
             var config = sp.GetRequiredService<IConfiguration>();
-            var connectionString = config.GetConnectionString("MongoDb") ?? "mongodb://localhost:27017";
-            return new ChatNotifyDbContext(connectionString, "ChatNotifyDb");
+            var connectionString = config.GetConnectionString("Mongo")
+                ?? config.GetConnectionString("MongoDb")
+                ?? "mongodb://localhost:27017";
+            var dbName = connectionString.Contains("/ChatNotify", StringComparison.CurrentCulture) ? "ChatNotify" : "ChatNotifyDb";
+            return new ChatNotifyDbContext(connectionString, dbName);
         });
         return builder;
     }
@@ -29,6 +32,7 @@ public static class DbAccessExtension
         builder.Services.AddScoped<ISimpleNoteRepository, SimpleNoteRepository>();
         builder.Services.AddScoped<IFileNoteRepository, FileNoteRepository>();
         builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+        builder.Services.AddScoped<ISpaceMembershipRepository, SpaceMembershipRepository>();
 
         return builder;
     }

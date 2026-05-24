@@ -2,6 +2,7 @@ using ChatNotifyService.ABS.Dtos;
 using ChatNotifyService.ABS.IHelpers;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.BLL.Mappers;
 
@@ -19,7 +20,7 @@ public static class NotificationMapper
             Content = source.Content,
             Type = source.Type,
             IsRead = source.IsRead,
-            CreatedAt = source.CreatedAt,
+            CreatedAt = source.CreatedAt.ToUtcOffset(),
             Metadata = source.Metadata
         };
     }
@@ -36,7 +37,7 @@ public static class NotificationMapper
             Content = dto.Content,
             Type = dto.Type,
             IsRead = dto.IsRead,
-            CreatedAt = dto.CreatedAt,
+            CreatedAt = dto.CreatedAt.ToUtcDateTime(),
             Metadata = dto.Metadata
         };
     }

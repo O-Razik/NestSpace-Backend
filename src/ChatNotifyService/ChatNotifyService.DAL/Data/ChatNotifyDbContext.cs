@@ -34,6 +34,9 @@ public class ChatNotifyDbContext
     public IMongoCollection<SpaceActivityLog> ActivityLogs =>
         _database.GetCollection<SpaceActivityLog>("ActivityLogs");
 
+    public IMongoCollection<SpaceMembership> SpaceMemberships =>
+        _database.GetCollection<SpaceMembership>("SpaceMemberships");
+
     public async Task CreateIndexesAsync()
     {
         var messageIndex = Builders<Message>.IndexKeys.Ascending(m => m.ChatId);
@@ -44,5 +47,12 @@ public class ChatNotifyDbContext
 
         var taskIndex = Builders<TaskItem>.IndexKeys.Ascending(t => t.SpaceId);
         await Tasks.Indexes.CreateOneAsync(new CreateIndexModel<TaskItem>(taskIndex));
+
+        var membershipSpaceUserIndex = Builders<SpaceMembership>.IndexKeys
+            .Ascending(m => m.SpaceId).Ascending(m => m.UserId);
+        await SpaceMemberships.Indexes.CreateOneAsync(
+            new CreateIndexModel<SpaceMembership>(
+                membershipSpaceUserIndex,
+                new CreateIndexOptions { Unique = true }));
     }
 }

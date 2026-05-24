@@ -1,6 +1,7 @@
 using ChatNotifyService.ABS.Dtos;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.BLL.Mappers;
 
@@ -13,18 +14,7 @@ public static class ChatMemberMapper
         {
             MemberId = source.MemberId,
             PermissionLevel = source.PermissionLevel,
-            JoinedAt = source.JoinedAt
-        };
-    }
-
-    public static ChatMember ToEntity(this MemberDto dto)
-    {
-        Guard.AgainstNull(dto);
-        return new ChatMember
-        {
-            MemberId = dto.MemberId,
-            PermissionLevel = dto.PermissionLevel,
-            JoinedAt = dto.JoinedAt
+            JoinedAt = source.JoinedAt.ToUtcOffset()
         };
     }
 
@@ -35,6 +25,17 @@ public static class ChatMemberMapper
         {
             MemberId = source.MemberId,
             PermissionLevel = source.PermissionLevel
+        };
+    }
+    
+    public static ChatMember ToEntity(this MemberDto dto)
+    {
+        Guard.AgainstNull(dto);
+        return new ChatMember
+        {
+            MemberId = dto.MemberId,
+            PermissionLevel = dto.PermissionLevel,
+            JoinedAt = dto.JoinedAt.ToUtcDateTime()
         };
     }
 

@@ -3,20 +3,12 @@ using EventScheduleService.ABS.IHelpers;
 using EventScheduleService.API.Extensions;
 using EventScheduleService.API.Filters;
 using EventScheduleService.API.Middleware;
+using NestSpace.Contracts.Json;
 
 namespace EventScheduleService.API;
 
-/// <summary>
-/// The main entry point of the Event Schedule Service API application.
-/// This class is responsible for configuring and running the web application, including setting up services,
-/// middleware, and defining the HTTP request pipeline.
-/// </summary>
 public static class Program
 {
-    /// <summary>
-    /// The main entry point of the application. It sets up the web application, configures services, and defines the HTTP request pipeline.
-    /// </summary>
-    /// <param name="args"></param>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +19,11 @@ public static class Program
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<FluentValidationFilter>();
+        }).AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(new EventScheduleService.API.Helpers.TimeSpanJsonConverter());
+            options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+            options.JsonSerializerOptions.Converters.Add(new UtcNullableDateTimeConverter());
         });
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddJwtAuthentication(builder.Configuration);

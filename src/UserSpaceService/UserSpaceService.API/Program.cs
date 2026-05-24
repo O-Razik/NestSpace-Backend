@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using UserSpaceService.ABS.IHelpers;
 using UserSpaceService.API.Extensions;
 using UserSpaceService.API.Filters;
 using UserSpaceService.API.Middleware;
+using UserSpaceService.BLL.Localization;
+using NestSpace.Contracts.Json;
 
 namespace UserSpaceService.API;
 
@@ -17,11 +20,18 @@ public static class Program
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<FluentValidationFilter>();
+        }).AddJsonOptions(o =>
+        {
+            o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+            o.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+            o.JsonSerializerOptions.Converters.Add(new UtcNullableDateTimeConverter());
         });
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerWithJwtAuth();
 
         builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+        builder.Services.AddScoped<ILanguageContext, LanguageContext>();
+        builder.Services.AddScoped<ITranslator, Translator>();
         builder.AddSqlDbContext()
             .AddModels()
             .AddRabbitMqServices()
@@ -45,6 +55,7 @@ public static class Program
 
         app.UseHttpsRedirection();
         app.UseStaticFiles();
+        app.UseMiddleware<LanguageMiddleware>();
         app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
         app.UseAuthentication();

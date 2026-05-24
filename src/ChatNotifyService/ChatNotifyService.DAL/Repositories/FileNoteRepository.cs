@@ -28,6 +28,14 @@ public class FileNoteRepository(ChatNotifyDbContext context) : IFileNoteReposito
         return fileNote;
     }
 
+    public async Task<FileNote?> UpdateAsync(FileNote fileNote)
+    {
+        return await context.FileNotes.FindOneAndReplaceAsync(
+            f => f.Id == fileNote.Id,
+            fileNote,
+            new FindOneAndReplaceOptions<FileNote> { ReturnDocument = ReturnDocument.After });
+    }
+
     public async Task<bool> DeleteAsync(Guid fileId)
     {
         var result = await context.FileNotes.DeleteOneAsync(f => f.Id == fileId);

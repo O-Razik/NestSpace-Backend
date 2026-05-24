@@ -15,5 +15,6 @@ public class RegularEventDto
     public TimeSpan Duration { get; init; }
     public Day Day { get; init; }
     public Frequency Frequency { get; init; }
+    public DateOnly? ReferenceDate { get; init; }
     public IList<TagDto> Tags { get; init; } = [];
 }

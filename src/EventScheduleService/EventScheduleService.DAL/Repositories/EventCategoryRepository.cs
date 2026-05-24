@@ -22,14 +22,16 @@ public class EventCategoryRepository(EventScheduleDbContext context) : IEventCat
             .FirstOrDefaultAsync(ec => ec.Id == eventId);
     }
 
-    public async Task<EventCategory> AddAsync(Guid spaceId, string title, string description)
+    public async Task<EventCategory> AddAsync(Guid spaceId, string title, string description, string color, string icon)
     {
         var eventCategoryEntity = new EventCategory
         {
             Id = Guid.NewGuid(),
             SpaceId = spaceId,
             Title = title,
-            Description = description
+            Description = description,
+            Color = color,
+            Icon = icon
         };
         context.EventCategories.Add(eventCategoryEntity);
         await context.SaveChangesAsync();
@@ -43,7 +45,9 @@ public class EventCategoryRepository(EventScheduleDbContext context) : IEventCat
             Id = updatedEvent.Id,
             SpaceId = updatedEvent.SpaceId,
             Title = updatedEvent.Title,
-            Description = updatedEvent.Description
+            Description = updatedEvent.Description,
+            Color = updatedEvent.Color,
+            Icon = updatedEvent.Icon
         };
         
         var existingEventCategory = await context.EventCategories.FindAsync(eventCategoryEntity.Id);

@@ -1,16 +1,17 @@
 using FluentValidation;
 using UserSpaceService.ABS.Dtos;
+using UserSpaceService.BLL.Localization;
 
 namespace UserSpaceService.BLL.Validators;
 
 public class AddSpaceMemberDtoValidator : AbstractValidator<AddSpaceMemberDto>
 {
-    public AddSpaceMemberDtoValidator()
+    public AddSpaceMemberDtoValidator(ITranslator t)
     {
         RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("UserId is required.");
-        
+            .NotEmpty().WithMessage(t.Get("validation.userIdRequired"));
+
         RuleFor(x => x.RoleId)
-            .NotEmpty().WithMessage("RoleId is required.");
+            .NotEmpty().WithMessage(t.Get("validation.roleIdRequired"));
     }
 }

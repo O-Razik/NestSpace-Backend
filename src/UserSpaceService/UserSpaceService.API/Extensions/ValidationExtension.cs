@@ -14,7 +14,8 @@ public static class ValidationExtension
         builder.Services.AddScoped<IValidator<AddSpaceMemberDto>, AddSpaceMemberDtoValidator>();
         builder.Services.AddScoped<IValidator<CreateSpaceDto>, SpaceCreateDtoValidator>();
         builder.Services.AddScoped<IValidator<SpaceRoleDtoShort>, SpaceRoleDtoShortValidator>();
-        
+        builder.Services.AddScoped<IValidator<ChangePasswordDto>, ChangePasswordDtoValidator>();
+
         return builder;
     }
 }

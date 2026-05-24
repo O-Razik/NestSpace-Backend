@@ -49,33 +49,33 @@ public class TaskDeadlineNotificationJob(
         var notifRepo = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
         var hubService = scope.ServiceProvider.GetRequiredService<INotificationHubService>();
 
-        var today = dateTimeProvider.UtcNow.DateTime.Date;
+        var today = dateTimeProvider.UtcNow.UtcDateTime.Date;
         var tasks = (await taskRepo.GetDueTodayAsync(today)).ToList();
 
         logger.LogInformation("TaskDeadlineJob: found {Count} tasks due today", tasks.Count);
 
         foreach (var task in tasks)
         {
-            foreach (var assigneeId in task.AssigneeIds)
-            {
-                if (!await notifRepo.ExistsTodayAsync(assigneeId, NotificationTypes.TaskDeadline, task.Id.ToString()))
-                {
-                    var notification = new Notification
-                    {
-                        UserId = assigneeId,
-                        SpaceId = task.SpaceId,
-                        Title = "Task Deadline",
-                        Content = task.Title,
-                        Type = NotificationTypes.TaskDeadline,
-                        IsRead = false,
-                        CreatedAt = dateTimeProvider.UtcNow.DateTime,
-                        Metadata = new Dictionary<string, string> { ["referenceId"] = task.Id.ToString() }
-                    };
+            var recipientId = task.AuthorId;
+            if (recipientId == Guid.Empty) continue;
 
-                    await notifRepo.CreateAsync(notification);
-                    await hubService.SendNotificationAsync(assigneeId, notification);
-                }
-            }
+            if (await notifRepo.ExistsTodayAsync(recipientId, NotificationTypes.TaskDeadline, task.Id.ToString()))
+                continue;
+
+            var notification = new Notification
+            {
+                UserId = recipientId,
+                SpaceId = task.SpaceId,
+                Title = "notifications.taskDeadline",
+                Content = task.Title,
+                Type = NotificationTypes.TaskDeadline,
+                IsRead = false,
+                CreatedAt = dateTimeProvider.UtcNow.UtcDateTime,
+                Metadata = new Dictionary<string, string> { ["referenceId"] = task.Id.ToString() }
+            };
+
+            await notifRepo.CreateAsync(notification);
+            await hubService.SendNotificationAsync(recipientId, notification);
         }
     }
 }

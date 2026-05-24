@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using UserSpaceService.BLL.Localization;
 
 namespace UserSpaceService.API.Filters;
 
@@ -44,10 +45,11 @@ public sealed class FluentValidationFilter : IAsyncActionFilter
 
         if (errors.Count > 0)
         {
+            var t = context.HttpContext.RequestServices.GetRequiredService<ITranslator>();
             context.Result = new BadRequestObjectResult(
                 new ValidationProblemDetails(errors)
                 {
-                    Title = "Validation failed",
+                    Title = t.Get("validation.title"),
                     Status = StatusCodes.Status400BadRequest
                 });
             return;

@@ -32,25 +32,26 @@ public class ChatService(
         Guard.AgainstNull(chat);
         var created = await chatRepository.CreateAsync(chat.ToEntity());
 
-        await activityLogHelper.LogActivityAsync(created.SpaceId, created.Name, "ChatCreated");
+        var initiatorId = chat.Members.FirstOrDefault()?.MemberId ?? Guid.Empty;
+        await activityLogHelper.LogChatCreatedAsync(created.SpaceId, initiatorId, created.Id, created.Name);
         await notificationService.NotifyChatUpdatedAsync(created.ToDto());
-        
+
         return created;
     }
 
-    public async Task<Chat?> UpdateChatAsync(Chat updatedChat)
+    public async Task<Chat?> UpdateChatAsync(Chat updatedChat, Guid memberId)
     {
         Guard.AgainstNull(updatedChat);
         Guard.AgainstEmptyGuid(updatedChat.Id);
-        
+
         var updated = await chatRepository.UpdateAsync(updatedChat);
 
         if (updated is not null)
         {
             await notificationService.NotifyChatUpdatedAsync(updated.ToDto());
-            await activityLogHelper.LogActivityAsync(updated.SpaceId, updated.Name, "ChatUpdated");
+            await activityLogHelper.LogChatUpdatedAsync(updated.SpaceId, memberId, updated.Id, updated.Name);
         }
-        
+
         return updated;
     }
 
@@ -58,18 +59,18 @@ public class ChatService(
     {
         Guard.AgainstEmptyGuid(chatId);
         Guard.AgainstEmptyGuid(memberId);
-        
+
         var chat = await chatRepository.GetByIdAsync(chatId, memberId);
         Guard.AgainstNull(chat);
-        
+
         var deleted = await chatRepository.DeleteAsync(chat.SpaceId, chat.Id);
 
         if (deleted)
         {
             await notificationService.NotifyChatDeletedAsync(chatId);
-            await activityLogHelper.LogActivityAsync(chat.SpaceId, chat.Name, "ChatDeleted");
+            await activityLogHelper.LogChatDeletedAsync(chat.SpaceId, memberId, chat.Id, chat.Name);
         }
-        
+
         return deleted;
     }
     

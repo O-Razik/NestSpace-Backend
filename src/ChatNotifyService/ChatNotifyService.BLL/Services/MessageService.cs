@@ -11,7 +11,9 @@ namespace ChatNotifyService.BLL.Services;
 public class MessageService(
     IMessageRepository messageRepository,
     IMessageReadRepository messageReadRepository,
+    IChatRepository chatRepository,
     IChatNotificationService chatNotificationService,
+    IRealtimeBroadcaster broadcaster,
     IDateTimeProvider dateTimeProvider) : IMessageService
 {
     private const int MinPageSize = 10;
@@ -50,6 +52,13 @@ public class MessageService(
         Guard.AgainstNull(message);
         var created = await messageRepository.CreateAsync(message.ToEntity());
         await chatNotificationService.NotifyMessageSentAsync(created.ToShortDto());
+
+        var chat = await chatRepository.GetRawByIdAsync(created.ChatId);
+        if (chat is not null)
+        {
+            await broadcaster.BroadcastChatMessageAsync(chat, created);
+        }
+
         return created;
     }
 
@@ -58,11 +67,13 @@ public class MessageService(
         Guard.AgainstNull(updatedMessage);
         Guard.AgainstEmptyGuid(updatedMessage.Id);
 
-        updatedMessage.ModifiedAt = dateTimeProvider.UtcNow.DateTime;
+        updatedMessage.ModifiedAt = dateTimeProvider.UtcNow.UtcDateTime;
 
         var message = await messageRepository.UpdateAsync(updatedMessage);
         if (message is not null)
+        {
             await chatNotificationService.NotifyMessageEditedAsync(message.ToShortDto());
+        }
 
         return message;
     }
@@ -76,17 +87,20 @@ public class MessageService(
         var read = await messageReadRepository.MarkAsReadAsync(messageId, readerId);
 
         if (message is not null)
+        {
             await chatNotificationService.NotifyMessageReadAsync(message.ChatId, messageId, readerId);
+        }
 
         return read;
     }
 
-    public async Task<IEnumerable<MessageRead>> MarkMessagesAsReadAsync(Guid chatId, Guid readerId, DateTime upToTime)
+    public async Task<IEnumerable<MessageRead>> MarkMessagesAsReadAsync(Guid chatId, Guid readerId, DateTimeOffset upToTime)
     {
         Guard.AgainstEmptyGuid(chatId);
         Guard.AgainstEmptyGuid(readerId);
         var unreadMessages = await messageRepository.GetUnreadMessagesAsync(chatId, readerId);
-        var messagesToMark = unreadMessages.Where(m => m.CreatedAt <= upToTime);
+        var cutoff = upToTime.UtcDateTime;
+        var messagesToMark = unreadMessages.Where(m => m.CreatedAt <= cutoff);
         return await messageReadRepository.MarkAsReadsAsync(messagesToMark, readerId);
     }
 

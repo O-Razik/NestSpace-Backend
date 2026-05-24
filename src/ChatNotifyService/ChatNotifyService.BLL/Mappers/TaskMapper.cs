@@ -2,6 +2,7 @@ using ChatNotifyService.ABS.Dtos;
 using ChatNotifyService.ABS.Enums;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.BLL.Mappers;
 
@@ -14,53 +15,43 @@ public static class TaskMapper
         {
             Id = source.Id,
             SpaceId = source.SpaceId,
+            CategoryId = source.CategoryId,
+            AuthorId = source.AuthorId,
+            Scope = source.Scope,
+            SubgroupId = source.Scope == TaskScope.Group ? source.SubgroupId : null,
             Title = source.Title,
             Content = source.Content,
             Status = source.Status,
-            DueDate = source.DueDate,
-            AssigneeIds = source.AssigneeIds,
+            DueDate = source.DueDate.ToUtcOffset(),
             SubTasks = source.SubTasks.Select(s => new SubTaskDto
             {
                 Title = s.Title,
                 IsCompleted = s.IsCompleted
             }).ToList(),
-            CreatedAt = source.CreatedAt
+            CreatedAt = source.CreatedAt.ToUtcOffset()
         };
     }
 
-    public static TaskItem ToEntity(this TaskDto dto)
-    {
-        Guard.AgainstNull(dto);
-        return new TaskItem
-        {
-            Id = dto.Id,
-            SpaceId = dto.SpaceId,
-            Title = dto.Title,
-            Content = dto.Content,
-            Status = dto.Status,
-            DueDate = dto.DueDate,
-            AssigneeIds = dto.AssigneeIds,
-            SubTasks = dto.SubTasks.Select(s => new SubTask
-            {
-                Title = s.Title,
-                IsCompleted = s.IsCompleted
-            }).ToList(),
-            CreatedAt = dto.CreatedAt
-        };
-    }
-
-    public static TaskItem ToEntity(this TaskCreateDto dto)
+    public static TaskItem ToEntity(this TaskCreateDto dto, Guid authorId)
     {
         Guard.AgainstNull(dto);
         return new TaskItem
         {
             Id = Guid.NewGuid(),
             SpaceId = dto.SpaceId,
+            CategoryId = dto.CategoryId,
+            AuthorId = authorId,
+            Scope = dto.Scope,
+            SubgroupId = dto.Scope == TaskScope.Group ? dto.SubgroupId : null,
             Title = dto.Title,
             Content = dto.Content,
             Status = WorkTaskStatus.ToDo,
-            DueDate = dto.DueDate,
-            AssigneeIds = dto.AssigneeIds,
+            DueDate = dto.DueDate.ToUtcDateTime(),
+            SubTasks = dto.SubTasks.Select(s => new SubTask
+            {
+                Title = s.Title,
+                IsCompleted = s.IsCompleted
+            }).ToList()
         };
     }
 }

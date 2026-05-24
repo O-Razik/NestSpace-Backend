@@ -19,7 +19,15 @@ public class EventCategory
     [Column("description")]
     [MaxLength(255)]
     public string Description { get; set; } = string.Empty;
-    
+
+    [Column("color")]
+    [MaxLength(50)]
+    public string Color { get; set; } = "#22d3ee";
+
+    [Column("icon")]
+    [MaxLength(100)]
+    public string Icon { get; set; } = "ri-stack-line";
+
     public ICollection<SoloEvent> SoloEvents { get; set; } = new List<SoloEvent>();
     
     public ICollection<RegularEvent> RegularEvents { get; set; } = new List<RegularEvent>();

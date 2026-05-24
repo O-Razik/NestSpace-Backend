@@ -8,6 +8,12 @@
 
     <ItemGroup>
       <ProjectReference Include="..\UserSpaceService.ABS\UserSpaceService.ABS.csproj" />
+      <ProjectReference Include="..\..\NestSpace.Contracts\NestSpace.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Include="Resources\en.json" />
+      <EmbeddedResource Include="Resources\uk.json" />
     </ItemGroup>
 
     <ItemGroup>

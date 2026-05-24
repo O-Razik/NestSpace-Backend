@@ -8,8 +8,8 @@ public class SoloEventDto
     public Guid? SubgroupId { get; set; }
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
-    public DateTime StartDate { get; init; }
-    public DateTime EndDate { get; init; }
+    public DateTimeOffset StartDate { get; init; }
+    public DateTimeOffset EndDate { get; init; }
     public bool IsYearly { get; init; }
     public IList<TagDto> Tags { get; init; } = [];
     

@@ -28,7 +28,7 @@ public class GetCurrentUser(
         return userId;
     }
 
-    public async Task<Guid> EnsureModerator(Guid spaceId)
+    public async Task<Guid> EnsureModeratorAsync(Guid spaceId)
     {
         var userId = UserId();
 

@@ -4,6 +4,7 @@ using ChatNotifyService.API.Extensions;
 using ChatNotifyService.API.Filters;
 using ChatNotifyService.API.Middleware;
 using ChatNotifyService.BLL.Hubs;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.API;
 
@@ -19,6 +20,10 @@ public static class Program
         builder.Services.AddControllers(options =>
         {
             options.Filters.Add<FluentValidationFilter>();
+        }).AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+            options.JsonSerializerOptions.Converters.Add(new UtcNullableDateTimeConverter());
         });
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddAuthorization();
@@ -47,6 +52,7 @@ public static class Program
         }
 
         app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+        app.UseMiddleware<LanguageMiddleware>();
         app.UseHttpsRedirection();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -54,6 +60,7 @@ public static class Program
         app.MapControllers();
         app.MapHub<ChatHub>("/hubs/chat");
         app.MapHub<NotificationHub>("/hubs/notifications");
+        app.MapHub<PresenceHub>("/hubs/presence");
 
         app.MapGet("/health", () =>
         {

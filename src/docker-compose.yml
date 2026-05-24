@@ -13,7 +13,7 @@ services:
     - DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true
    networks:
     - nestspace
-  
+
   gateway:
     build:
       context: ..
@@ -28,7 +28,6 @@ services:
       - serilog-seq
       - aspire-dashboard
     environment:
-      ASPNETCORE_ENVIRONMENT: "Docker"
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18888"
       OTEL_SERVICE_NAME: "NestSpace-Gateway"
     networks:
@@ -46,6 +45,24 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nestspace
+
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: nestspace
+      MONGO_INITDB_ROOT_PASSWORD: 12345678
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -76,7 +93,6 @@ services:
     ports:
       - "8001:8080"
     environment:
-      ASPNETCORE_ENVIRONMENT: "Docker"
       ConnectionStrings__DefaultConnection: "User Id=postgres;Password=12345678;Server=postgres;Port=5432;Database=UserSpace;"
       Jwt__Key: "DevelopmentKey_ChangeThisForProduction!123"
       Jwt__Issuer: "http://gateway:8080"
@@ -107,7 +123,6 @@ services:
     ports:
       - "8002:8080"
     environment:
-      ASPNETCORE_ENVIRONMENT: "Docker"
       ConnectionStrings__DefaultConnection: "User Id=postgres;Password=12345678;Server=postgres;Port=5432;Database=EventSchedule;"
       Jwt__Key: "DevelopmentKey_ChangeThisForProduction!123"
       Jwt__Issuer: "http://gateway:8080"
@@ -138,8 +153,9 @@ services:
     ports:
       - "8003:8080"
     environment:
-      ASPNETCORE_ENVIRONMENT: "Docker"
-      ConnectionStrings__DefaultConnection: "User Id=postgres;Password=12345678;Server=postgres;Port=5432;Database=ChatNotify;"
+      # ChatNotifyService now uses MongoDB. The connection string contains the
+      # database name (`ChatNotify`) so DbAccessExtension picks it up correctly.
+      ConnectionStrings__Mongo: "mongodb://nestspace:12345678@mongo:27017/ChatNotify?authSource=admin"
       Jwt__Key: "DevelopmentKey_ChangeThisForProduction!123"
       Jwt__Issuer: "http://gateway:8080"
       Jwt__Audience: "http://userspace:8080"
@@ -150,7 +166,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       OTEL_SERVICE_NAME: "ChatNotifyService"
     depends_on:
-      postgres:
+      mongo:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -181,5 +197,6 @@ networks:
 
 volumes:
   pgdata:
+  mongo_data:
   rabbitmq_data:
   seq_data:

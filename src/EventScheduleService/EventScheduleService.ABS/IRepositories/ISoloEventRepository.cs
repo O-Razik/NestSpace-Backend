@@ -15,4 +15,6 @@ public interface ISoloEventRepository
     Task<bool> DeleteAsync(Guid soloEventId);
     
     Task<bool> DeleteBySpaceIdAsync(Guid spaceId);
+
+    Task<IEnumerable<SoloEvent>> GetUpcomingAsync(DateTime from, DateTime to);
 }

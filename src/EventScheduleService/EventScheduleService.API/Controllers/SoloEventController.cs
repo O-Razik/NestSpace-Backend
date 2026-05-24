@@ -9,39 +9,38 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EventScheduleService.API.Controllers;
 
-/// <summary>
-/// Controller for managing solo events within a space.
-/// </summary>
-/// <param name="soloEventService"></param>
-/// <param name="soloEventMapper"></param>
 [Authorize]
 [Route("api/space/{spaceId:guid}/[controller]")]
 [ApiController]
 public class SoloEventController(
     ISoloEventService soloEventService,
-    IMapper<SoloEvent, SoloEventDto> soloEventMapper)
+    IMapper<SoloEvent, SoloEventDto> soloEventMapper,
+    IGetCurrentUser currentUser)
     : ControllerBase
 {
-    /// <summary>
-    /// Gets all solo events for a specific space by its ID.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <returns></returns>
     [HttpGet("all")]
     [ProducesResponseType(typeof(IEnumerable<SoloEventDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<IEnumerable<SoloEventDto>>> GetSoloEventsBySpaceAsync(Guid spaceId)
     {
-        var events = await soloEventService
-            .GetSoloEventsBySpaceAsync(spaceId);
+        var events = await soloEventService.GetSoloEventsBySpaceAsync(spaceId);
         return Ok(events.Select(soloEventMapper.ToDto));
     }
 
-    /// <summary>
-    /// Gets a full info for solo event by its ID.
-    /// </summary>
-    /// <param name="eventId"></param>
-    /// <returns></returns>
+    [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<SoloEventDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IEnumerable<SoloEventDto>>> GetOccurrencesAsync(
+        [FromRoute] Guid spaceId,
+        [FromQuery] DateTimeOffset from,
+        [FromQuery] DateTimeOffset to)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        if (from > to) return BadRequest("'from' must be earlier than 'to'.");
+        var occurrences = await soloEventService.GetOccurrencesAsync(spaceId, from, to);
+        return Ok(occurrences);
+    }
+
     [HttpGet("{eventId:guid}")]
     [ProducesResponseType(typeof(SoloEventDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -54,59 +53,61 @@ public class SoloEventController(
             : NotFound("Solo Event not found.");
     }
 
-    /// <summary>
-    /// Creates a new solo event in the specified space.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="newEvent"></param>
-    /// <returns></returns>
     [HttpPost("create")]
     [ProducesResponseType(typeof(SoloEventDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<SoloEventDto>> CreateSoloEventAsync([FromRoute] Guid spaceId, [FromBody] SoloEventCreateDto newEvent)
     {
-        var createdEvent = await soloEventService.CreateSoloEventAsync(newEvent);
-        return Created(
-            new Uri("solo_event/"+ createdEvent.Id),
-            soloEventMapper.ToDto(createdEvent));
+        Guard.AgainstEmptyGuid(spaceId);
+        Guard.AgainstNull(newEvent);
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var createdEvent = await soloEventService.CreateSoloEventAsync(newEvent, userId);
+        return StatusCode(StatusCodes.Status201Created, soloEventMapper.ToDto(createdEvent));
     }
 
-    /// <summary>
-    /// Updates an existing solo event with the provided data.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="updatedEvent"></param>
-    /// <returns></returns>
     [HttpPut("update")]
     [ProducesResponseType(typeof(SoloEventDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<SoloEventDto>> UpdateSoloEventAsync([FromRoute] Guid spaceId, [FromBody] SoloEventDto updatedEvent)
+    public async Task<ActionResult<SoloEventDto>> UpdateSoloEventAsync([FromRoute] Guid spaceId, [FromBody] SoloEventUpdateDto dto)
     {
         Guard.AgainstEmptyGuid(spaceId);
-        Guard.AgainstNull(updatedEvent);
-        if (updatedEvent.Id != spaceId)
+        Guard.AgainstNull(dto);
+        Guard.AgainstEmptyGuid(dto.Id);
+
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+
+        var existing = await soloEventService.GetSoloEventByIdAsync(dto.Id);
+        if (existing == null) return NotFound("Solo event not found.");
+
+        var entity = new SoloEvent
         {
-            throw new BadRequestException("Cannot update soloEvent of other space");
-        }
-        var result = await soloEventService.UpdateSoloEventAsync(soloEventMapper.ToEntity(updatedEvent));
+            Id          = dto.Id,
+            SpaceId     = spaceId,
+            CategoryId  = existing.CategoryId,
+            SubgroupId  = dto.SubgroupId,
+            Title       = dto.Title,
+            Description = dto.Description,
+            StartDate   = dto.StartDate.UtcDateTime,
+            EndDate     = dto.EndDate.UtcDateTime,
+            IsYearly    = dto.IsYearly,
+            Tags        = dto.TagIds.Select(id => new EventTag { Id = id }).ToList(),
+        };
+
+        var result = await soloEventService.UpdateSoloEventAsync(entity, userId);
         return result == null
-            ? NotFound("Solo Event not found.")
+            ? NotFound("Solo event not found.")
             : Ok(soloEventMapper.ToDto(result));
     }
 
-    /// <summary>
-    /// Deletes a solo event by its ID.
-    /// </summary>
-    /// <param name="eventId"></param>
-    /// <returns></returns>
     [HttpDelete("{eventId:guid}/delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult> DeleteSoloEventAsync(Guid eventId)
+    public async Task<ActionResult> DeleteSoloEventAsync([FromRoute] Guid spaceId, Guid eventId)
     {
-        var success = await soloEventService.DeleteSoloEventAsync(eventId);
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var success = await soloEventService.DeleteSoloEventAsync(eventId, userId);
         return success ? NoContent() : NotFound("Solo Event not found.");
     }
 }

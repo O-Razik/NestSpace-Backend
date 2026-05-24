@@ -3,6 +3,7 @@ using System.Text.Json;
 using UserSpaceService.ABS.Dtos;
 using UserSpaceService.ABS.Exceptions;
 using UserSpaceService.ABS.IHelpers;
+using UserSpaceService.BLL.Localization;
 
 namespace UserSpaceService.API.Middleware;
 
@@ -74,7 +75,7 @@ public class GlobalExceptionHandlerMiddleware(
             _ => new ErrorResponseDto(dateTime)
             {
                 StatusCode = (int)HttpStatusCode.InternalServerError,
-                Message = "An internal server error occurred.",
+                Message = context.RequestServices.GetRequiredService<ITranslator>().Get("error.internal"),
                 Details = environment.IsDevelopment() ? exception.Message : null
             }
         };

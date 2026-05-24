@@ -19,9 +19,16 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
     public async Task<Chat?> GetByIdAsync(Guid chatId, Guid memberId)
     {
         return await context.Chats
-            .Find(c => 
-                c.Id == chatId && 
+            .Find(c =>
+                c.Id == chatId &&
                 c.Members.Any(m => m.MemberId == memberId))
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<Chat?> GetRawByIdAsync(Guid chatId)
+    {
+        return await context.Chats
+            .Find(c => c.Id == chatId)
             .FirstOrDefaultAsync();
     }
 
@@ -31,10 +38,10 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
         return chat;
     }
 
-    public async Task<Chat?> UpdateAsync(Chat updatedChat)
+    public async Task<Chat?> UpdateAsync(Chat chat)
     {
         var updateDefinition = Builders<Chat>.Update
-            .Set(c => c.Name, updatedChat.Name);
+            .Set(c => c.Name, chat.Name);
 
         var options = new FindOneAndUpdateOptions<Chat>
         {
@@ -42,7 +49,7 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
         };
 
         return await context.Chats.FindOneAndUpdateAsync(
-            c => c.Id == updatedChat.Id, 
+            c => c.Id == chat.Id, 
             updateDefinition, 
             options);
     }

@@ -11,4 +11,6 @@ public interface ITaskRepository
     Task<TaskItem?> UpdateAsync(TaskItem task);
     Task<bool> DeleteAsync(Guid taskId);
     Task<bool> DeleteBySpaceIdAsync(Guid spaceId);
+    Task<IEnumerable<TaskItem>> GetByCategoryAsync(Guid spaceId, Guid categoryId, int page, int pageSize);
+    Task<IEnumerable<TaskItem>> GetBySubgroupAsync(Guid spaceId, Guid subgroupId, int page, int pageSize);
 }

@@ -1,8 +1,7 @@
-namespace UserSpaceService.BLL.Queues.Events;
+namespace NestSpace.Contracts.Events.Space;
 
-public class DeleteSpaceEvent
+public sealed class SpaceDeletedEvent
 {
     public Guid SpaceId { get; set; }
-    
     public DateTimeOffset DeletedAt { get; set; }
 }

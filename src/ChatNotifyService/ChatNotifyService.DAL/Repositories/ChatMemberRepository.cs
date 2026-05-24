@@ -33,7 +33,7 @@ public class ChatMemberRepository(
 
     public async Task<ChatMember> AddMemberToChatAsync(Guid chatId, ChatMember addedMember)
     {
-        addedMember.JoinedAt = dateTimeProvider.UtcNow.DateTime;
+        addedMember.JoinedAt = dateTimeProvider.UtcNow.UtcDateTime;
         var update = Builders<Chat>.Update.Push(c => c.Members, addedMember);
 
         var result = await context.Chats.UpdateOneAsync(c => c.Id == chatId, update);

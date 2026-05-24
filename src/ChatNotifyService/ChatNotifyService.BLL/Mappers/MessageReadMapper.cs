@@ -1,6 +1,7 @@
 using ChatNotifyService.ABS.Dtos;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.BLL.Mappers;
 
@@ -12,7 +13,7 @@ public static class MessageReadMapper
         return new MessageReadDto
         {
             ReaderId = source.ReaderId,
-            ReadAt = source.ReadAt
+            ReadAt = source.ReadAt.ToUtcOffset()
         };
     }
 
@@ -22,7 +23,7 @@ public static class MessageReadMapper
         return new MessageRead
         {
             ReaderId = dto.ReaderId,
-            ReadAt = dto.ReadAt
+            ReadAt = dto.ReadAt.ToUtcDateTime()
         };
     }
 }

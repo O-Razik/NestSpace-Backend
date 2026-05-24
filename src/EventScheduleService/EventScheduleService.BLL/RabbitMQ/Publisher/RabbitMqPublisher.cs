@@ -50,7 +50,8 @@ public class RabbitMqPublisher(IOptions<RabbitSettings> rabbitSettings) : IEvent
         var connection = await factory.CreateConnectionAsync(); 
         _channel = await connection.CreateChannelAsync();
         
-        await _channel.ExchangeDeclareAsync(exchange: "event.exchange", type: ExchangeType.Topic, durable: true);
-        await _channel.ExchangeDeclareAsync(exchange: "log.exchange", type: ExchangeType.Topic, durable: true);
+        await _channel.ExchangeDeclareAsync(exchange: "event.exchange",    type: ExchangeType.Topic, durable: true);
+        await _channel.ExchangeDeclareAsync(exchange: "log.exchange",      type: ExchangeType.Topic, durable: true);
+        await _channel.ExchangeDeclareAsync(exchange: "schedule.exchange", type: ExchangeType.Topic, durable: true);
     }
 }

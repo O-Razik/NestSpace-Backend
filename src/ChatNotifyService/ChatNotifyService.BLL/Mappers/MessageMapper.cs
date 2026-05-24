@@ -1,6 +1,7 @@
 using ChatNotifyService.ABS.Dtos;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.BLL.Helpers;
+using NestSpace.Contracts.Json;
 
 namespace ChatNotifyService.BLL.Mappers;
 
@@ -15,8 +16,8 @@ public static class MessageMapper
             ChatId = source.ChatId,
             SenderId = source.SenderId,
             Content = source.Content,
-            CreatedAt = source.CreatedAt,
-            ModifiedAt = source.ModifiedAt,
+            CreatedAt = source.CreatedAt.ToUtcOffset(),
+            ModifiedAt = source.ModifiedAt.ToUtcOffset(),
             IsEdited = source.IsEdited,
             IsDeleted = source.IsDeleted,
             ReplyToMessageId = source.ReplyToMessageId,
@@ -33,8 +34,8 @@ public static class MessageMapper
             ChatId = source.ChatId,
             SenderId = source.SenderId,
             Content = source.Content,
-            CreatedAt = source.CreatedAt,
-            ModifiedAt = source.ModifiedAt,
+            CreatedAt = source.CreatedAt.ToUtcOffset(),
+            ModifiedAt = source.ModifiedAt.ToUtcOffset(),
             IsEdited = source.IsEdited,
             IsDeleted = source.IsDeleted,
             ReplyToMessageId = source.ReplyToMessageId
@@ -50,8 +51,8 @@ public static class MessageMapper
             ChatId = dto.ChatId,
             SenderId = dto.SenderId,
             Content = dto.Content,
-            CreatedAt = dto.CreatedAt,
-            ModifiedAt = dto.ModifiedAt,
+            CreatedAt = dto.CreatedAt.ToUtcDateTime(),
+            ModifiedAt = dto.ModifiedAt.ToUtcDateTime(),
             IsEdited = dto.IsEdited,
             IsDeleted = dto.IsDeleted,
             ReplyToMessageId = dto.ReplyToMessageId
@@ -82,8 +83,8 @@ public static class MessageMapper
             ChatId = dto.ChatId,
             SenderId = dto.SenderId,
             Content = dto.Content,
-            CreatedAt = dto.CreatedAt,
-            ModifiedAt = dto.ModifiedAt,
+            CreatedAt = dto.CreatedAt.ToUtcDateTime(),
+            ModifiedAt = dto.ModifiedAt.ToUtcDateTime(),
             IsEdited = dto.IsEdited,
             IsDeleted = dto.IsDeleted,
             ReplyToMessageId = dto.ReplyToMessageId,

@@ -40,6 +40,7 @@ public static class UserMapper
             Username = source.Username,
             Email = source.Email,
             AvatarUrl = source.AvatarUrl,
+            HasPassword = !string.IsNullOrEmpty(source.PasswordHash),
             ExternalLogins = source.ExternalLogins
                 .Select(x => x.ToDto()).ToList()
         };

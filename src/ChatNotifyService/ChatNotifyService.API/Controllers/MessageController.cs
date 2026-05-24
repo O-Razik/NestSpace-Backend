@@ -68,7 +68,7 @@ public class MessageController(
         createDto.ChatId = chatId;
 
         var created = await messageService.SendMessageAsync(createDto);
-        return Created($"api/space/chat/{chatId}/messages/{created.Id}", created.ToDto());
+        return Ok(created.ToDto());
     }
 
     [HttpPut("{messageId:guid}")]
@@ -101,7 +101,7 @@ public class MessageController(
     [HttpPost("reads")]
     public async Task<ActionResult<object>> MarkMessagesAsRead(
         [FromRoute] Guid chatId,
-        [FromQuery] DateTime upToTime)
+        [FromQuery] DateTimeOffset upToTime)
     {
         Guard.AgainstEmptyGuid(chatId);
         var userId = getUserHelper.GetCurrentUserId();

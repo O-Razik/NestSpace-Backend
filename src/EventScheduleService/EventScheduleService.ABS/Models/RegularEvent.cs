@@ -42,7 +42,10 @@ public class RegularEvent
     [Column("duration", TypeName = "time")]
     [Range(typeof(TimeSpan), "00:00:00", "24:00:00", ErrorMessage = "Duration must be between 0 and 24 hours.")]
     public TimeSpan Duration { get; set; }
-    
+
+    [Column("reference_date")]
+    public DateOnly? ReferenceDate { get; set; }
+
     [ForeignKey("CategoryId")]
     public EventCategory Category { get; set; } = null!;
     
@@ -62,8 +65,10 @@ public enum Day
 
 public enum Frequency
 {
-    Weekly = 0,
-    BiWeekly = 1,
-    TriWeekly = 2,
-    Monthly = 3
+    Weekly      = 0,
+    BiWeekly    = 1,
+    TriWeekly   = 2,
+    Monthly     = 3,
+    Numerator   = 4,
+    Denominator = 5
 }

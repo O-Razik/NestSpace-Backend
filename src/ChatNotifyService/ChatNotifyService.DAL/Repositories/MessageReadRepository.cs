@@ -43,7 +43,7 @@ public class MessageReadRepository(
         var readRecord = new MessageRead
         {
             ReaderId = readerId,
-            ReadAt = dateTimeProvider.UtcNow.DateTime
+            ReadAt = dateTimeProvider.UtcNow.UtcDateTime
         };
 
         var filter = Builders<Message>.Filter.And(
@@ -74,7 +74,7 @@ public class MessageReadRepository(
         var readRecord = new MessageRead
         {
             ReaderId = readerId,
-            ReadAt = dateTimeProvider.UtcNow.DateTime
+            ReadAt = dateTimeProvider.UtcNow.UtcDateTime
         };
 
         var filter = Builders<Message>.Filter.And(

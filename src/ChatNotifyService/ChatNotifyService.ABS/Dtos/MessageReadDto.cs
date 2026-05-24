@@ -4,5 +4,5 @@ public class MessageReadDto
 {
     public Guid ReaderId { get; set; }
 
-    public DateTime ReadAt { get; set; }
+    public DateTimeOffset ReadAt { get; set; }
 }

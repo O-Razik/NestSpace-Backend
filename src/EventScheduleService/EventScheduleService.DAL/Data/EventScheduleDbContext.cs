@@ -27,21 +27,23 @@ public class EventScheduleDbContext : DbContext
     
     public DbSet<EventModerator> EventModerators { get; set; } = null!;
 
+    public DbSet<SpaceEventSettings> SpaceEventSettings { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // EventCategory
         modelBuilder.Entity<EventCategory>(entity =>
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Title).HasMaxLength(255);
             entity.Property(e => e.Description).HasMaxLength(255);
+            entity.Property(e => e.Color).HasMaxLength(50).HasDefaultValue("#22d3ee");
+            entity.Property(e => e.Icon).HasMaxLength(100).HasDefaultValue("ri-stack-line");
             entity.HasMany(ec => ec.SoloEvents).WithOne(se => se.Category)
                 .HasForeignKey(se => se.CategoryId).OnDelete(DeleteBehavior.Cascade);
             entity.HasMany(ec => ec.RegularEvents).WithOne(re => re.Category)
                 .HasForeignKey(re => re.CategoryId).OnDelete(DeleteBehavior.Cascade);
         });
         
-        // EventTag
         modelBuilder.Entity<EventTag>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -65,7 +67,6 @@ public class EventScheduleDbContext : DbContext
                 );
         });
         
-        // SoloEvent
         modelBuilder.Entity<SoloEvent>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -77,12 +78,9 @@ public class EventScheduleDbContext : DbContext
             entity.Property(e => e.SubgroupId).HasColumnType("uuid").IsRequired(false);
         });
         
-        // enum Day
         modelBuilder.HasPostgresEnum<Day>(schema: "public", name: "day");
-        // enum Frequency
         modelBuilder.HasPostgresEnum<Frequency>(schema: "public", name: "frequency");
 
-        // RegularEvent
         modelBuilder.Entity<RegularEvent>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -114,12 +112,20 @@ public class EventScheduleDbContext : DbContext
                 .IsRequired();
         });
         
-        // EventModerator
         modelBuilder.Entity<EventModerator>(entity =>
         {
             entity.HasKey(e => new { e.SpaceId, e.UserId });
             entity.Property(e => e.SpaceId).HasColumnType("uuid");
             entity.Property(e => e.UserId).HasColumnType("uuid");
+        });
+
+        modelBuilder.Entity<SpaceEventSettings>(entity =>
+        {
+            entity.HasKey(e => e.SpaceId);
+            entity.Property(e => e.SpaceId).HasColumnType("uuid");
+            entity.Property(e => e.NumeratorWeekStart)
+                .HasColumnType("timestamp with time zone")
+                .IsRequired();
         });
 
         base.OnModelCreating(modelBuilder);

@@ -8,28 +8,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EventScheduleService.API.Controllers;
 
-/// <summary>
-/// Controller for managing events and markers within a space.
-/// </summary>
-/// <param name="eventService"></param>
-/// <param name="categoryMapper"></param>
-/// <param name="tagMapper"></param>
 [Authorize]
 [Route("api/space/{spaceId:guid}/[controller]")]
 [ApiController]
 public class EventController(
     IEventService eventService,
+    ISpaceEventSettingsService settingsService,
     IMapper<EventCategory, CategoryDto> categoryMapper,
     IMapper<EventCategory, CategoryShortDto> categoryShortMapper,
     IMapper<EventTag, TagDto> tagMapper,
     IGetCurrentUser currentUser)
     : ControllerBase
 {
-    /// <summary>
-    /// Gets all events associated with a specific space by its ID.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <returns></returns>
     [HttpGet("categories")]
     [ProducesResponseType(typeof(IEnumerable<CategoryShortDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -39,12 +29,6 @@ public class EventController(
         return Ok(events.Select(categoryShortMapper.ToDto));
     }
 
-    /// <summary>
-    /// Gets full information about an event by its ID.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="categoryId"></param>
-    /// <returns></returns>
     [HttpGet("categories/{eventId:guid}")]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -60,12 +44,6 @@ public class EventController(
             NotFound("Event not found.");
     }
 
-    /// <summary>
-    /// Creates a new event in the specified space.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="newCategory"></param>
-    /// <returns></returns>
     [HttpPost("categories")]
     [ProducesResponseType(typeof(CategoryShortDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -78,35 +56,24 @@ public class EventController(
             return BadRequest("Event's space ID does not match the specified space ID.");
         }
         
-        var userId = await currentUser.EnsureModerator(spaceId);
-        var createdEvent = await eventService.CreateCategoryAsync(newCategory);
-        return Created(new Uri("catregories/" + createdEvent.Id),
-            categoryShortMapper.ToDto(createdEvent));
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var createdEvent = await eventService.CreateCategoryAsync(newCategory, userId);
+        return StatusCode(StatusCodes.Status201Created, categoryShortMapper.ToDto(createdEvent));
     }
 
-    /// <summary>
-    /// Updates an existing event with the provided details.
-    /// </summary>
-    /// <param name="updatedCategory"></param>
-    /// <returns></returns>
     [HttpPut("categories")]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<CategoryDto>> UpdateCategoryAsync([FromBody] CategoryShortDto updatedCategory)
+    public async Task<ActionResult<CategoryDto>> UpdateCategoryAsync([FromRoute] Guid spaceId, [FromBody] CategoryShortDto updatedCategory)
     {
         Guard.AgainstNull(updatedCategory);
         Guard.AgainstEmptyGuid(updatedCategory.Id);
-        var result = await eventService.UpdateCategoryAsync(categoryShortMapper.ToEntity(updatedCategory));
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await eventService.UpdateCategoryAsync(categoryShortMapper.ToEntity(updatedCategory), userId);
         return result != null ? Ok(categoryMapper.ToDto(result)) : NotFound("Event not found.");
     }
 
-    /// <summary>
-    /// Deletes an event by its ID.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="eventId"></param>
-    /// <returns></returns>
     [HttpDelete("categories/{eventId:guid}")]
     [ProducesResponseType(typeof(bool), StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -115,16 +82,11 @@ public class EventController(
     public async Task<ActionResult<bool>> DeleteCategoryAsync(Guid spaceId, Guid eventId)
     {
         Guard.AgainstEmptyGuid(eventId);
-        var userId = await currentUser.EnsureModerator(spaceId);
-        var result = await eventService.DeleteCategoryAsync(eventId);
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await eventService.DeleteCategoryAsync(eventId, userId);
         return result ? NoContent() : NotFound("Event not found.");
     }
     
-    /// <summary>
-    /// Creates a new marker (event tag) in the specified space.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <returns></returns>
     [HttpGet("tags")]
     [ProducesResponseType(typeof(IEnumerable<TagDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -134,11 +96,6 @@ public class EventController(
         return Ok(markers.Select(tagMapper.ToDto));
     }
     
-    /// <summary>
-    /// Gets full information about a marker (event tag) by its ID.
-    /// </summary>
-    /// <param name="tagId"></param>
-    /// <returns></returns>
     [HttpGet("tags/{markerId:guid}")]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -149,12 +106,6 @@ public class EventController(
         return marker != null ? Ok(tagMapper.ToDto(marker)) : NotFound("Marker not found.");
     }
 
-    /// <summary>
-    /// Creates a new event tag in the specified space.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="newTag"></param>
-    /// <returns></returns>
     [HttpPost("tags")]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -167,17 +118,11 @@ public class EventController(
             return BadRequest("Tag's space ID does not match the specified space ID.");
         }
         
-        var userId = await currentUser.EnsureModerator(spaceId);
-        var createdTag = await eventService.CreateTagAsync(newTag);
-        return Created( new Uri("tags/" + createdTag.Id), tagMapper.ToDto(createdTag));
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var createdTag = await eventService.CreateTagAsync(newTag, userId);
+        return StatusCode(StatusCodes.Status201Created, tagMapper.ToDto(createdTag));
     }
 
-    /// <summary>
-    /// Updates an existing event tag with the provided details.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="updatedTag"></param>
-    /// <returns></returns>
     [HttpPut("tags")]
     [ProducesResponseType(typeof(TagDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -186,27 +131,45 @@ public class EventController(
     public async Task<ActionResult<TagDto>> UpdateTagAsync(Guid spaceId, [FromBody] TagDto updatedTag)
     {
         Guard.AgainstEmptyGuid(updatedTag.Id);
-        var userId = await currentUser.EnsureModerator(spaceId);
-        var result = await eventService.UpdateTagAsync(tagMapper.ToEntity(updatedTag));
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await eventService.UpdateTagAsync(tagMapper.ToEntity(updatedTag), userId);
         return result != null ? Ok(tagMapper.ToDto(result)) : NotFound("Marker not found.");
     }
 
-    /// <summary>
-    /// Deletes an event tag by its ID.
-    /// </summary>
-    /// <param name="spaceId"></param>
-    /// <param name="tagId"></param>
-    /// <returns></returns>
     [HttpDelete("tags/{markerId:guid}")]
     [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<bool>> DeleteTagAsync(Guid spaceId,Guid tagId)
+    public async Task<ActionResult<bool>> DeleteTagAsync(Guid spaceId, Guid tagId)
     {
         Guard.AgainstEmptyGuid(tagId);
-        var userId = await currentUser.EnsureModerator(spaceId);
-        var result = await eventService.DeleteTagAsync(tagId);
+        var userId = await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await eventService.DeleteTagAsync(tagId, userId);
         return result ? NoContent() : NotFound("Tag not found.");
     }
+
+
+    [HttpGet("settings")]
+    [ProducesResponseType(typeof(SpaceEventSettingsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SpaceEventSettingsDto>> GetSettingsAsync([FromRoute] Guid spaceId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        var settings = await settingsService.GetBySpaceAsync(spaceId);
+        return Ok(settings ?? new SpaceEventSettingsDto { SpaceId = spaceId, NumeratorWeekStart = DateTimeOffset.UtcNow });
+    }
+
+    [HttpPut("settings")]
+    [ProducesResponseType(typeof(SpaceEventSettingsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SpaceEventSettingsDto>> UpsertSettingsAsync(
+        [FromRoute] Guid spaceId,
+        [FromBody] UpdateSpaceEventSettingsDto dto)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        dto.SpaceId = spaceId;
+        await currentUser.EnsureModeratorAsync(spaceId);
+        var result = await settingsService.UpsertAsync(dto);
+        return Ok(result);
+    }
+
 }

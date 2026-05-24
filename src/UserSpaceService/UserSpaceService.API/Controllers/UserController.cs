@@ -4,16 +4,11 @@ using UserSpaceService.ABS.Dtos;
 using UserSpaceService.ABS.Exceptions;
 using UserSpaceService.ABS.IHelpers;
 using UserSpaceService.ABS.IServices;
+using UserSpaceService.BLL.Helpers;
 using UserSpaceService.BLL.Mappers;
 
 namespace UserSpaceService.API.Controllers;
 
-/// <summary>
-/// Controller for managing user accounts, including registration, login, and external authentication.
-/// </summary>
-/// <param name="service"> User service for handling user operations. </param>
-/// <param name="avatarService"> Service for managing avatar file storage. </param>
-/// <param name="currentUser"> Helper for retrieving information about the currently authenticated user. </param>
 [Route("api/[controller]")]
 [ApiController]
 public class UserController(
@@ -21,9 +16,6 @@ public class UserController(
     IAvatarService avatarService,
     IGetCurrentUser currentUser) : ControllerBase
 {
-    /// <summary>
-    /// Retrieves a user by their ID.
-    /// </summary>
     [Authorize]
     [HttpGet("{userId:guid}")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
@@ -46,9 +38,6 @@ public class UserController(
             : user.ToShortDto());
     }
 
-    /// <summary>
-    /// Searches for a user by their email address.
-    /// </summary>
     [Authorize]
     [HttpGet("search/by-email/{email}")]
     [ProducesResponseType(typeof(UserDtoShort), StatusCodes.Status200OK)]
@@ -69,9 +58,6 @@ public class UserController(
         return Ok(user.ToShortDto());
     }
     
-    /// <summary>
-    /// Searches for a user by their username.
-    /// </summary>
     [Authorize]
     [HttpGet("search/by-username/{username}")]
     [ProducesResponseType(typeof(UserDtoShort), StatusCodes.Status200OK)]
@@ -92,9 +78,6 @@ public class UserController(
         return Ok(user.ToShortDto());
     }
     
-    /// <summary>
-    /// Gets the currently authenticated user's details.
-    /// </summary>
     [Authorize]
     [HttpGet("me")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
@@ -112,9 +95,34 @@ public class UserController(
         return Ok(user.ToDto());
     }
 
-    /// <summary>
-    /// Adds an external login to an existing user account.
-    /// </summary>
+    [Authorize]
+    [HttpPost("me/external-login/link")]
+    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UserDto>> LinkExternalLoginAsync(
+        [FromServices] ExternalTokenValidatorFactory factory,
+        [FromBody] ExternalLoginDtoShort externalLoginDto)
+    {
+        var validator = factory.Create(externalLoginDto.Provider);
+        var (providerUserId, _) = await validator.ValidateAsync(externalLoginDto.ProviderKey);
+
+        if (providerUserId is null)
+        {
+            throw new UnauthorizedException("Invalid token.");
+        }
+
+        var userId = currentUser.UserId();
+        var updatedUser = await service.AddExternalLoginAsync(userId, externalLoginDto.Provider, providerUserId);
+
+        if (updatedUser == null)
+        {
+            throw new NotFoundException("User not found.");
+        }
+
+        return Ok(updatedUser.ToDto());
+    }
+
     [Authorize]
     [HttpPost("{userId}/external-login/add")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
@@ -133,68 +141,51 @@ public class UserController(
             throw new NotFoundException("User not found or external login already exists.");
         }
 
-        return Created(new Uri(string.Empty), updatedUser.ToDto());
+        return Created(new Uri(string.Empty, UriKind.Relative), updatedUser.ToDto());
     }
 
-    /// <summary>
-    /// Updates an existing user with the provided user data.
-    /// </summary>
     [Authorize]
-    [HttpPut("{userId}/update")]
-    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<UserDto>> UpdateAsync([FromBody] UserDto user)
-    {        
-        if (user.Id == Guid.Empty)
-        {
-            throw new BadRequestException("User ID cannot be empty.");
-        }
-
-        if (user.Id != currentUser.UserId())
-        {
-            throw new ForbiddenException("You can only update your own account.");
-        }
-        
-        var updatedUser = await service.UpdateUserAsync(user.ToEntity());
-        if (updatedUser == null)
-        {
-            throw new NotFoundException("User not found.");
-        }
-
-        return Ok(updatedUser.ToDto());
-    }
-    
-    /// <summary>
-    /// Uploads or replaces the avatar of the currently authenticated user.
-    /// </summary>
-    [Authorize]
-    [HttpPost("me/avatar")]
+    [HttpPut("{userId:guid}/update")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<UserDto>> UploadAvatarAsync(IFormFile avatar)
+    public async Task<ActionResult<UserDto>> UpdateAsync(
+        [FromRoute] Guid userId,
+        [FromForm] string username,
+        [FromForm] string email,
+        IFormFile? avatar)
     {
-        var userId = currentUser.UserId();
+        if (userId == Guid.Empty)
+        {
+            throw new BadRequestException("User ID cannot be empty.");
+        }
+
+        if (userId != currentUser.UserId())
+        {
+            throw new ForbiddenException("You can only update your own account.");
+        }
+
         var user = await service.GetUserByIdAsync(userId)
             ?? throw new NotFoundException("User not found.");
 
-        var oldAvatarUrl = user.AvatarUrl;
-        var newAvatarUrl = await avatarService.SaveAvatarAsync(
-            avatar.OpenReadStream(), avatar.FileName, avatar.Length, "users", userId);
+        if (avatar != null)
+        {
+            var oldAvatarUrl = user.AvatarUrl;
+            user.AvatarUrl = await avatarService.SaveAvatarAsync(
+                avatar.OpenReadStream(), avatar.FileName, avatar.Length, "users", userId);
+            await avatarService.DeleteAvatarAsync(oldAvatarUrl);
+        }
 
-        await avatarService.DeleteAvatarAsync(oldAvatarUrl);
+        user.Username = username.Trim();
+        user.Email = email.Trim();
 
-        var updated = await service.UpdateUserAvatarAsync(userId, newAvatarUrl)
+        var updated = await service.UpdateUserAsync(user)
             ?? throw new NotFoundException("User not found.");
 
         return Ok(updated.ToDto());
     }
 
-    /// <summary>
-    /// Deletes the avatar of the currently authenticated user.
-    /// </summary>
     [Authorize]
     [HttpDelete("me/avatar")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -211,9 +202,34 @@ public class UserController(
         return NoContent();
     }
 
-    /// <summary>
-    /// Deletes a user by their ID.
-    /// </summary>
+    [Authorize]
+    [HttpPut("me/change-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ChangePasswordAsync([FromBody] ChangePasswordDto dto)
+    {
+        var userId = currentUser.UserId();
+        await service.ChangePasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
+        return NoContent();
+    }
+
+    [Authorize]
+    [HttpDelete("me/external-login/{loginId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ErrorResponseDto), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RemoveExternalLoginAsync(Guid loginId)
+    {
+        var userId = currentUser.UserId();
+        var result = await service.RemoveExternalLoginAsync(userId, loginId);
+        if (!result)
+        {
+            throw new NotFoundException("External login not found.");
+        }
+
+        return NoContent();
+    }
+
     [Authorize]
     [HttpDelete("{userId:guid}/delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

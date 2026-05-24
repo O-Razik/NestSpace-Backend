@@ -10,9 +10,9 @@ public class MessageDtoShort
 
     public string Content { get; set; } = string.Empty;
 
-    public DateTime CreatedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 
-    public DateTime? ModifiedAt { get; set; }
+    public DateTimeOffset? ModifiedAt { get; set; }
 
     public bool IsEdited { get; set; }
 

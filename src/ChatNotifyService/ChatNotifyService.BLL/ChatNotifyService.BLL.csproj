@@ -9,11 +9,18 @@
     <ItemGroup>
       <PackageReference Include="FluentValidation" Version="12.1.1" />
       <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.2.0" />
+      <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
       <PackageReference Include="RabbitMQ.Client" Version="7.2.0" />
     </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\ChatNotifyService.ABS\ChatNotifyService.ABS.csproj" />
+      <ProjectReference Include="..\..\NestSpace.Contracts\NestSpace.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Include="Resources\en.json" />
+      <EmbeddedResource Include="Resources\uk.json" />
     </ItemGroup>
 
 </Project>

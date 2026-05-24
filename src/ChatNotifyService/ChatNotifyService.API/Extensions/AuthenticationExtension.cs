@@ -33,10 +33,9 @@ public static class AuthenticationExtension
                     ValidIssuer = jwtIssuer,
                     ValidAudience = jwtAudience,
                     ValidateLifetime = true,
-                    ClockSkew = TimeSpan.Zero
+                    ClockSkew = TimeSpan.FromMinutes(2)
                 };
 
-                // SignalR: browser WebSocket can't set headers, token comes via query string
                 options.Events = new JwtBearerEvents
                 {
                     OnMessageReceived = context =>
@@ -47,6 +46,29 @@ public static class AuthenticationExtension
                         {
                             context.Token = accessToken;
                         }
+                        return Task.CompletedTask;
+                    },
+                    OnAuthenticationFailed = context =>
+                    {
+                        var logger = context.HttpContext.RequestServices
+                            .GetRequiredService<ILoggerFactory>()
+                            .CreateLogger("JwtBearer");
+                        logger.LogWarning(context.Exception,
+                            "JWT auth FAILED for {Path}. Reason: {Message}",
+                            context.HttpContext.Request.Path,
+                            context.Exception.Message);
+                        return Task.CompletedTask;
+                    },
+                    OnChallenge = context =>
+                    {
+                        var logger = context.HttpContext.RequestServices
+                            .GetRequiredService<ILoggerFactory>()
+                            .CreateLogger("JwtBearer");
+                        logger.LogWarning(
+                            "JWT challenge for {Path}. Error: {Error}. Description: {Description}",
+                            context.HttpContext.Request.Path,
+                            context.Error,
+                            context.ErrorDescription);
                         return Task.CompletedTask;
                     }
                 };

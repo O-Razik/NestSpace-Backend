@@ -4,6 +4,7 @@ using EventScheduleService.ABS.IRepositories;
 using EventScheduleService.ABS.IServices;
 using EventScheduleService.BLL.Helpers;
 using EventScheduleService.BLL.RabbitMQ;
+using NestSpace.Contracts.Enums;
 
 namespace EventScheduleService.BLL.Services;
 
@@ -23,47 +24,60 @@ public class EventService(
         return await categoryRepository.GetByIdAsync(eventId);
     }
 
-    public async Task<EventCategory> CreateCategoryAsync(CategoryCreateDto newCategory)
+    public async Task<EventCategory> CreateCategoryAsync(CategoryCreateDto newCategory, Guid initiatorId)
     {
         Guard.AgainstNull(newCategory);
 
         var result = await categoryRepository
-            .AddAsync(newCategory.SpaceId, newCategory.Title, newCategory.Description);
+            .AddAsync(newCategory.SpaceId, newCategory.Title, newCategory.Description, newCategory.Color, newCategory.Icon);
 
         await logPublish.PublishSpaceActivityLogAsync(
-            newCategory.SpaceId, Guid.Empty, // MemberId can be added if available
-            "EventCategoryCreated", 
-            $"Event category '{newCategory.Title}' created.");
-            
+            newCategory.SpaceId, initiatorId,
+            ActivityLogType.CategoryCreated,
+            new Dictionary<string, string>
+            {
+                ["title"]      = newCategory.Title,
+                ["categoryId"] = result.Id.ToString()
+            });
+
         return result;
     }
 
-    public async Task<EventCategory?> UpdateCategoryAsync(EventCategory updatedCategory)
+    public async Task<EventCategory?> UpdateCategoryAsync(EventCategory updatedCategory, Guid initiatorId)
     {
         Guard.AgainstNull(updatedCategory);
         var result = await categoryRepository.UpdateAsync(updatedCategory);
-            
+
         if (result != null)
         {
             await logPublish.PublishSpaceActivityLogAsync(
-                updatedCategory.SpaceId, Guid.Empty, // MemberId can be added if available
-                "EventCategoryUpdated", 
-                $"Event category '{updatedCategory.Title}' updated.");
+                updatedCategory.SpaceId, initiatorId,
+                ActivityLogType.CategoryUpdated,
+                new Dictionary<string, string>
+                {
+                    ["title"]      = updatedCategory.Title,
+                    ["categoryId"] = updatedCategory.Id.ToString()
+                });
         }
-            
+
         return result;
     }
 
-    public async Task<bool> DeleteCategoryAsync(Guid eventId)
+    public async Task<bool> DeleteCategoryAsync(Guid eventId, Guid initiatorId)
     {
+        var existing = await categoryRepository.GetByIdAsync(eventId);
         var result = await categoryRepository.DeleteAsync(eventId);
 
-        if (result)
+        if (result && existing != null)
         {
             await logPublish.PublishSpaceActivityLogAsync(
-                Guid.Empty, Guid.Empty, // SpaceId and MemberId can be added if available
-                "EventCategoryDeleted",
-                $"Event category with ID '{eventId}' deleted.");
+                existing.SpaceId, initiatorId,
+                ActivityLogType.CategoryDeleted,
+                new Dictionary<string, string>
+                {
+                    ["title"]      = existing.Title,
+                    ["categoryId"] = existing.Id.ToString()
+                });
         }
 
         return result;
@@ -84,47 +98,60 @@ public class EventService(
         return await tagRepository.GetByIdAsync(markerId);
     }
 
-    public async Task<EventTag> CreateTagAsync(CreateTagDto newTag)
+    public async Task<EventTag> CreateTagAsync(CreateTagDto newTag, Guid initiatorId)
     {
         Guard.AgainstNull(newTag);
         var result = await tagRepository
             .AddAsync(newTag.SpaceId, newTag.Title, newTag.Color);
-            
+
         await logPublish.PublishSpaceActivityLogAsync(
-            newTag.SpaceId, Guid.Empty, // MemberId can be added if available
-            "EventTagCreated", 
-            $"Event tag '{newTag.Title}' created.");
-            
+            newTag.SpaceId, initiatorId,
+            ActivityLogType.TagCreated,
+            new Dictionary<string, string>
+            {
+                ["title"] = newTag.Title,
+                ["tagId"] = result.Id.ToString()
+            });
+
         return result;
     }
 
-    public async Task<EventTag?> UpdateTagAsync(EventTag updatedTag)
+    public async Task<EventTag?> UpdateTagAsync(EventTag updatedTag, Guid initiatorId)
     {
         Guard.AgainstNull(updatedTag);
-        
+
         var result = await tagRepository.UpdateAsync(updatedTag);
-            
+
         if (result != null)
         {
             await logPublish.PublishSpaceActivityLogAsync(
-                updatedTag.SpaceId, Guid.Empty, // MemberId can be added if available
-                "EventTagUpdated", 
-                $"Event tag '{updatedTag.Title}' updated.");
+                updatedTag.SpaceId, initiatorId,
+                ActivityLogType.TagUpdated,
+                new Dictionary<string, string>
+                {
+                    ["title"] = updatedTag.Title,
+                    ["tagId"] = updatedTag.Id.ToString()
+                });
         }
-            
+
         return result;
     }
 
-    public async Task<bool> DeleteTagAsync(Guid tagId)
+    public async Task<bool> DeleteTagAsync(Guid tagId, Guid initiatorId)
     {
+        var existing = await tagRepository.GetByIdAsync(tagId);
         var result = await tagRepository.DeleteAsync(tagId);
-            
-        if (result)
+
+        if (result && existing != null)
         {
             await logPublish.PublishSpaceActivityLogAsync(
-                Guid.Empty, Guid.Empty, // SpaceId and MemberId can be added if available
-                "EventTagDeleted", 
-                $"Event tag with ID '{tagId}' deleted.");
+                existing.SpaceId, initiatorId,
+                ActivityLogType.TagDeleted,
+                new Dictionary<string, string>
+                {
+                    ["title"] = existing.Title,
+                    ["tagId"] = existing.Id.ToString()
+                });
         }
         return result;
     }

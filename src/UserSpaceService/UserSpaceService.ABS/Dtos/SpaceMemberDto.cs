@@ -2,7 +2,6 @@ namespace UserSpaceService.ABS.Dtos;
 
 public class SpaceMemberDtoShort
 {
-    // 🔧 Composite Key: (SpaceId, UserId) - нема окремого .Id
     public Guid SpaceId { get; set; }
 
     public Guid UserId { get; set; }

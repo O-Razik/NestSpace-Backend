@@ -13,7 +13,7 @@ public class MemberDtoShort
 
 public class MemberDto : MemberDtoShort
 {
-    public DateTime JoinedAt { get; set; }
+    public DateTimeOffset JoinedAt { get; set; }
 }
 
 public class MemberCreateDto

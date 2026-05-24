@@ -11,6 +11,11 @@ public class EventModeratorService(IEventModeratorRepository eventModeratorRepos
         await eventModeratorRepository.AddAsync(spaceId, userId);
     }
 
+    public async Task UpsertAsync(Guid spaceId, Guid userId)
+    {
+        await eventModeratorRepository.UpsertAsync(spaceId, userId);
+    }
+
     public async Task<EventModerator?> ExistsAsync(Guid spaceId, Guid userId)
     {
         return await eventModeratorRepository.ExistsAsync(spaceId, userId);

@@ -54,24 +54,22 @@ public class RegularEventRepository(EventScheduleDbContext context) : IRegularEv
             return null;
         }
 
-        context.Entry(existingRegularEvent).CurrentValues.SetValues(new
-        {
-            updatedRegularEvent.Title,
-            updatedRegularEvent.Description,
-            updatedRegularEvent.SpaceId,
-            updatedRegularEvent.Day,
-            updatedRegularEvent.Frequency,
-            updatedRegularEvent.CategoryId,
-            updatedRegularEvent.StartTime,
-            updatedRegularEvent.Duration
-        });
+        existingRegularEvent.Title         = updatedRegularEvent.Title;
+        existingRegularEvent.Description   = updatedRegularEvent.Description;
+        existingRegularEvent.SpaceId       = updatedRegularEvent.SpaceId;
+        existingRegularEvent.Day           = updatedRegularEvent.Day;
+        existingRegularEvent.Frequency     = updatedRegularEvent.Frequency;
+        existingRegularEvent.CategoryId    = updatedRegularEvent.CategoryId;
+        existingRegularEvent.SubgroupId    = updatedRegularEvent.SubgroupId;
+        existingRegularEvent.StartTime     = updatedRegularEvent.StartTime;
+        existingRegularEvent.Duration      = updatedRegularEvent.Duration;
+        existingRegularEvent.ReferenceDate = updatedRegularEvent.ReferenceDate;
 
         var newTagIds = updatedRegularEvent.Tags
             .Select(t => t.Id).ToList();
         var existingTagIds = existingRegularEvent.Tags
             .Select(t => t.Id).ToList();
 
-        // Remove deleted tags
         var tagsToRemove = existingRegularEvent.Tags
             .Where(t => !newTagIds.Contains(t.Id))
             .ToList();
@@ -81,7 +79,6 @@ public class RegularEventRepository(EventScheduleDbContext context) : IRegularEv
             existingRegularEvent.Tags.Remove(tag);
         }
 
-        // Add new tags
         var tagIdsToAdd = newTagIds
             .Where(newId => !existingTagIds.Contains(newId));
 

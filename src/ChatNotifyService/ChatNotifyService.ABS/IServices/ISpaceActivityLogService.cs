@@ -5,9 +5,9 @@ namespace ChatNotifyService.ABS.IServices;
 
 public interface ISpaceActivityLogService
 {
-    Task<IEnumerable<SpaceActivityLog>> GetActivityLogsBySpaceAsync(Guid spaceId, int limit, int offset);
-    
+    Task<IEnumerable<SpaceActivityLogDto>> GetActivityLogsBySpaceAsync(Guid spaceId, int limit, int offset);
+
     Task<SpaceActivityLog> CreateActivityLogAsync(SpaceActivityLogCreateDto newActivityLog);
-    
+
     Task<bool> DeleteActivityLogsBySpaceIdAsync(Guid spaceId);
 }

@@ -10,19 +10,9 @@ using Serilog;
 
 namespace EventScheduleService.API.Extensions;
 
-/// <summary>
-/// The MicroserviceExtension class provides extension methods for configuring microservice-related services and features in the application,
-/// such as RabbitMQ integration, Serilog logging, and OpenTelemetry observability.
-/// </summary>
 public static class MicroserviceExtension
 {
     
-    /// <summary>
-    /// Registers the application's RabbitMQ services with the dependency injection container,
-    /// allowing them to be injected into services and controllers as needed.
-    /// </summary>
-    /// <param name="builder"> The WebApplicationBuilder to configure RabbitMQ services for.</param>
-    /// <returns></returns>
     public static WebApplicationBuilder AddRabbitMqServices(this WebApplicationBuilder builder)
     {
         builder.Services.Configure<RabbitSettings>(
@@ -31,16 +21,12 @@ public static class MicroserviceExtension
         builder.Services.AddScoped<IEventPublisher, RabbitMqPublisher>();
         builder.Services.AddSingleton<RabbitMqConsumer>();
         builder.Services.AddHostedService<RabbitMqConsumerHostedService>();
+        builder.Services.AddHostedService<EventReminderHostedService>();
         builder.Services.AddScoped<SpaceLogPublish>();
         
         return builder;
     }
     
-    /// <summary>
-    /// Configures Serilog as the logging provider for the application, reading configuration from the application's configuration sources
-    /// </summary>
-    /// <param name="builder"> The WebApplicationBuilder to configure Serilog for.</param>
-    /// <returns></returns>
     public static WebApplicationBuilder AddSerilog(this WebApplicationBuilder builder)
     {
         builder.Host.UseSerilog((context, services, configuration) => configuration
@@ -55,12 +41,6 @@ public static class MicroserviceExtension
         return builder;
     }
     
-    /// <summary>
-    /// Configures OpenTelemetry for the application, including resource attributes, metrics, tracing, and logging.
-    /// The configuration is based on environment variables and application settings, allowing for flexible deployment and observability.
-    /// </summary>
-    /// <param name="builder"> The WebApplicationBuilder to configure OpenTelemetry for.</param>
-    /// <returns></returns>
     public static WebApplicationBuilder AddOpenTelemetry(this WebApplicationBuilder builder)
     {
         var serviceName = builder.Configuration["OTEL_SERVICE_NAME"] ?? "EventScheduleService";

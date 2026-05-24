@@ -24,6 +24,6 @@ public class TagCreateDtoValidator : AbstractValidator<CreateTagDto>
             .WithMessage("Color contains invalid characters.");
     }
 
-    private const string AllowedCharactersPattern = @"^[a-zA-Z0-9\s\p{P}]*$";
+    private const string AllowedCharactersPattern = @"^[\p{L}\d\s\p{P}]*$";
     private const int MaxNameLength = 50;
 }

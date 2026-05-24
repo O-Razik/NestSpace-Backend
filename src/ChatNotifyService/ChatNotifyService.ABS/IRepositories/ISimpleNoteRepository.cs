@@ -10,4 +10,6 @@ public interface ISimpleNoteRepository
     Task<SimpleNote?> UpdateAsync(SimpleNote simpleNote);
     Task<bool> DeleteAsync(Guid noteId);
     Task<bool> DeleteBySpaceIdAsync(Guid spaceId);
+    Task<IEnumerable<SimpleNote>> GetByCategoryAsync(Guid spaceId, Guid categoryId, bool includeArchived, int page, int pageSize);
+    Task<IEnumerable<SimpleNote>> GetBySubgroupAsync(Guid spaceId, Guid subgroupId, bool includeArchived, int page, int pageSize);
 }

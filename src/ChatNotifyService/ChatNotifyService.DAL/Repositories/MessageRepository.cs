@@ -45,7 +45,7 @@ public class MessageRepository(
 
     public async Task<Message> CreateAsync(Message message)
     {
-        message.CreatedAt = dateTimeProvider.UtcNow.DateTime;
+        message.CreatedAt = dateTimeProvider.UtcNow.UtcDateTime;
         await dbContext.Messages.InsertOneAsync(message);
         return message;
     }
@@ -54,7 +54,7 @@ public class MessageRepository(
     {
         var updateDefinition = Builders<Message>.Update
             .Set(m => m.Content, updatedMessage.Content)
-            .Set(m => m.ModifiedAt, dateTimeProvider.UtcNow.DateTime)
+            .Set(m => m.ModifiedAt, dateTimeProvider.UtcNow.UtcDateTime)
             .Set(m => m.IsEdited, true)
             .Set(m => m.ReplyToMessageId, updatedMessage.ReplyToMessageId)
             .Set(m => m.IsDeleted, updatedMessage.IsDeleted);

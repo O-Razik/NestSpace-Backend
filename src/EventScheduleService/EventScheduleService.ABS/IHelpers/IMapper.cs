@@ -7,7 +7,7 @@ public interface IMapper<TSource, TDto>
     TSource ToEntity(TDto dto);
 }
 
-public interface IEntityMapper<TSource, TDto>
+public interface IEntityMapper<out TSource, in TDto>
 {
     TSource ToEntity(TDto dto);
 }

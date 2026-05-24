@@ -1,5 +1,4 @@
 using ChatNotifyService.ABS.Dtos;
-using ChatNotifyService.ABS.Models;
 using FluentValidation;
 
 namespace ChatNotifyService.BLL.Validators;

@@ -1,5 +1,6 @@
 using EventScheduleService.ABS.IHelpers;
-using EventScheduleService.BLL.RabbitMQ.Events;
+using NestSpace.Contracts.Events.Space;
+using NestSpace.Contracts.Messaging;
 
 namespace EventScheduleService.BLL.RabbitMQ;
 
@@ -9,21 +10,21 @@ public class SpaceLogPublish(
 {
     public Task PublishSpaceActivityLogAsync(
         Guid spaceId, Guid memberId,
-        string type, string description)
+        string type, IDictionary<string, string> @params)
     {
         var logEvent = new SpaceActivityLogEvent
         {
             SpaceId = spaceId,
             MemberId = memberId,
             Type = type,
-            Description = description,
-            ActivityAt = dateTimeProvider.UtcNow.DateTime
+            Params = new Dictionary<string, string>(@params),
+            ActivityAt = dateTimeProvider.UtcNow
         };
-        
+
         return eventPublisher.PublishAsync(
             logEvent,
-            routingKey: "space.activity.log",
-            exchangeName: "log.exchange"
+            routingKey: RoutingKeys.SpaceActivityLog,
+            exchangeName: Exchanges.Log
         );
     }
 }

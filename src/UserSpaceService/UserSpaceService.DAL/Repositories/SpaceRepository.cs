@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using UserSpaceService.ABS.Filters;
-using UserSpaceService.ABS.Models;
 using UserSpaceService.ABS.IRepositories;
 using UserSpaceService.ABS.Models;
 using UserSpaceService.DAL.Data;
@@ -15,7 +14,10 @@ public class SpaceRepository(UserSpaceDbContext context) : ISpaceRepository
             .Where(s => s.Id == spaceId)
             .Include(s => s.Members)
                 .ThenInclude(m => m.User)
+            .Include(s => s.Members)
+                .ThenInclude(m => m.Role)
             .Include(s => s.Roles)
+            .Include(s => s.Subgroups)
             .FirstOrDefaultAsync();
     }
     
@@ -73,11 +75,11 @@ public class SpaceRepository(UserSpaceDbContext context) : ISpaceRepository
             .ToListAsync();
     }
 
-    public async Task<Space> CreateAsync(Guid creatorId, string name, IList<Guid> memberIds, string? avatarUrl)
+    public async Task<Space> CreateAsync(Guid creatorId, string name, IList<Guid> memberIds, string? avatarUrl, string ownerRoleName, string memberRoleName)
     {
         var ownerRoleId = Guid.NewGuid();
         var roleId = Guid.NewGuid();
-        
+
         var space = new Space
         {
             Id = Guid.NewGuid(),
@@ -88,14 +90,15 @@ public class SpaceRepository(UserSpaceDbContext context) : ISpaceRepository
                 new SpaceRole
                 {
                     Id = ownerRoleId,
-                    Name = "Owner",
+                    Name = ownerRoleName,
                     RolePermissions = Permission.All,
+                    IsSystem = true,
                 },
                 new SpaceRole
                 {
                     Id = roleId,
-                    Name = "Member",
-                    RolePermissions = Permission.ManageTasks | Permission.ManageNotes ,
+                    Name = memberRoleName,
+                    RolePermissions = Permission.ManageTasks | Permission.ManageNotes,
                 }
             },
             Members =

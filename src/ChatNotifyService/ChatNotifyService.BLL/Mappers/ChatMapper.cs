@@ -19,19 +19,6 @@ public static class ChatMapper
         };
     }
 
-    public static Chat ToEntity(this ChatDto dto)
-    {
-        Guard.AgainstNull(dto);
-        return new Chat
-        {
-            Id = dto.Id,
-            SpaceId = dto.SpaceId,
-            Name = dto.Name,
-            Members = dto.Members
-                .Select(m => m.ToEntity()).ToList()
-        };
-    }
-
     public static ChatDtoShort ToShortDto(this Chat source)
     {
         return new ChatDtoShort
@@ -70,6 +57,19 @@ public static class ChatMapper
                     };
                     return member;
                 }).ToList()
+        };
+    }
+    
+    public static Chat ToEntity(this ChatDto dto)
+    {
+        Guard.AgainstNull(dto);
+        return new Chat
+        {
+            Id = dto.Id,
+            SpaceId = dto.SpaceId,
+            Name = dto.Name,
+            Members = dto.Members
+                .Select(m => m.ToEntity()).ToList()
         };
     }
 }

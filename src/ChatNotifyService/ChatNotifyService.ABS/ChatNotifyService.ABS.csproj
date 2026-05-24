@@ -10,4 +10,8 @@
       <PackageReference Include="MongoDB.Driver" Version="3.8.0" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\..\NestSpace.Contracts\NestSpace.Contracts.csproj" />
+    </ItemGroup>
+
 </Project>

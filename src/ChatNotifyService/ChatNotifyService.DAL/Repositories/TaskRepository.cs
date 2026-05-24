@@ -34,7 +34,7 @@ public class TaskRepository(ChatNotifyDbContext context, IDateTimeProvider dateT
 
     public async Task<TaskItem> CreateAsync(TaskItem task)
     {
-        task.CreatedAt = dateTimeProvider.UtcNow.DateTime;
+        task.CreatedAt = dateTimeProvider.UtcNow.UtcDateTime;
         await context.Tasks.InsertOneAsync(task);
         return task;
     }
@@ -55,5 +55,25 @@ public class TaskRepository(ChatNotifyDbContext context, IDateTimeProvider dateT
     {
         var result = await context.Tasks.DeleteManyAsync(t => t.SpaceId == spaceId);
         return result.DeletedCount > 0;
+    }
+
+    public async Task<IEnumerable<TaskItem>> GetByCategoryAsync(Guid spaceId, Guid categoryId, int page, int pageSize)
+    {
+        return await context.Tasks
+            .Find(t => t.SpaceId == spaceId && t.CategoryId == categoryId)
+            .SortByDescending(t => t.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Limit(pageSize)
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<TaskItem>> GetBySubgroupAsync(Guid spaceId, Guid subgroupId, int page, int pageSize)
+    {
+        return await context.Tasks
+            .Find(t => t.SpaceId == spaceId && t.SubgroupId == subgroupId)
+            .SortByDescending(t => t.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Limit(pageSize)
+            .ToListAsync();
     }
 }

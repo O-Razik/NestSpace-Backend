@@ -13,6 +13,13 @@ public abstract class NoteBase
     public Guid SpaceId { get; set; }
 
     [BsonRepresentation(BsonType.String)]
+    public Guid CategoryId { get; set; }
+
+    [BsonIgnoreIfNull]
+    [BsonRepresentation(BsonType.String)]
+    public Guid? SubgroupId { get; set; }
+
+    [BsonRepresentation(BsonType.String)]
     public Guid AuthorId { get; set; }
 
     public IList<string> Tags { get; set; } = new List<string>();
