@@ -1,4 +1,3 @@
-using ChatNotifyService.ABS;
 using ChatNotifyService.ABS.Dtos;
 using ChatNotifyService.ABS.Enums;
 using ChatNotifyService.ABS.Models;
@@ -143,9 +142,10 @@ public class RabbitMqConsumerHostedService(
 
         await chatService.CreateChatAsync(new ChatCreateDto
         {
-            SpaceId = evt.SpaceId,
-            Name    = defaultChatName,
-            Members = members
+            SpaceId  = evt.SpaceId,
+            Name     = defaultChatName,
+            ChatType = ChatType.General,
+            Members  = members
         });
 
         logger.LogInformation("Chat created for SpaceId={SpaceId}", evt.SpaceId);
@@ -184,8 +184,14 @@ public class RabbitMqConsumerHostedService(
     {
         using var scope = scopeFactory.CreateScope();
         var membershipRepo = scope.ServiceProvider.GetRequiredService<ISpaceMembershipRepository>();
+        var chatService    = scope.ServiceProvider.GetRequiredService<IChatService>();
+
         await membershipRepo.UpsertAsync(evt.SpaceId, evt.UserId, evt.AddedAt.UtcDateTime);
         logger.LogInformation("Membership cached: Space={SpaceId}, User={UserId}", evt.SpaceId, evt.UserId);
+
+        // Auto-join the new member to all General/Announcement chats
+        await chatService.AddMemberToAutoJoinChatsAsync(evt.SpaceId, evt.UserId);
+        logger.LogInformation("Auto-joined User={UserId} to auto-join chats in Space={SpaceId}", evt.UserId, evt.SpaceId);
     }
 
     private async Task HandleMemberRemovedAsync(SpaceMemberRemovedEvent evt)
@@ -214,7 +220,9 @@ public class RabbitMqConsumerHostedService(
         foreach (var attendeeId in evt.AttendeeIds)
         {
             if (await notifRepo.ExistsTodayAsync(attendeeId, NotificationTypes.ScheduleEventSoon, evt.EventId.ToString()))
+            {
                 continue;
+            }
 
             var notification = new Notification
             {

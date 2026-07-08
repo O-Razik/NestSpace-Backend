@@ -5,7 +5,10 @@ namespace ChatNotifyService.ABS.IRepositories;
 public interface IChatRepository
 {
     Task<IEnumerable<Chat>> GetAllAsync(Guid spaceId, Guid memberId);
-    
+
+    /// <summary>Returns all General and Announcement chats in a space (auto-join chats).</summary>
+    Task<IEnumerable<Chat>> GetAutoJoinChatsAsync(Guid spaceId);
+
     Task<Chat?> GetByIdAsync(Guid chatId, Guid memberId);
 
     Task<Chat?> GetRawByIdAsync(Guid chatId);

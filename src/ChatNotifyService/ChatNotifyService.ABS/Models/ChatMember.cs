@@ -20,7 +20,8 @@ public class ChatMember
 
 public enum PermissionLevel
 {
-    Member = 0,
-    Moderator = 1,
-    Admin = 2
+    Reader    = -1,  // can only read; cannot send messages
+    Member    = 0,   // can read and send messages  (legacy: stored as "Member")
+    Moderator = 1,   // can delete any message       (legacy: stored as "Moderator")
+    Admin     = 2    // full control                 (legacy: stored as "Admin")
 }

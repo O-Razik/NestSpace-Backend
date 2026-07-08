@@ -40,14 +40,14 @@ public static class Program
             .AddValidation()
             .AddSerilog()
             .AddOpenTelemetry();
-        
+
         builder.Services
             .AddAuthorization()
             .AddAllAuthentication(builder.Configuration)
             .AddHttpContextAccessor();
 
-        
         var app = builder.Build();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwaggerWithUi();
@@ -60,9 +60,9 @@ public static class Program
 
         app.UseAuthentication();
         app.UseAuthorization();
-        
+
         app.MapControllers();
-        
+
         app.MapGet("/health", (IDateTimeProvider dateTimeProvider) =>
         {
             using var healthActivity = new ActivitySource("HealthCheck").StartActivity("HealthCheck");

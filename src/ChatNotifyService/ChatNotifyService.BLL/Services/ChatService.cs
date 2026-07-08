@@ -1,4 +1,5 @@
 using ChatNotifyService.ABS.Dtos;
+using ChatNotifyService.ABS.Enums;
 using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.IServices;
 using ChatNotifyService.ABS.Models;
@@ -142,8 +143,38 @@ public class ChatService(
     {
         Guard.AgainstEmptyGuid(spaceId);
         Guard.AgainstEmptyGuid(memberId);
-        
+
         var removed = await memberRepository.RemoveMemberFromChatsBySpaceIdAsync(spaceId, memberId);
         return removed;
+    }
+
+    public async Task AddMemberToAutoJoinChatsAsync(Guid spaceId, Guid userId)
+    {
+        Guard.AgainstEmptyGuid(spaceId);
+        Guard.AgainstEmptyGuid(userId);
+
+        var autoJoinChats = await chatRepository.GetAutoJoinChatsAsync(spaceId);
+        foreach (var chat in autoJoinChats)
+        {
+            // Skip if already a member
+            var existing = await memberRepository.GetByIdAsync(chat.Id, userId);
+            if (existing is not null)
+            {
+                continue;
+            }
+
+            // General chats → Member; Announcement chats → Reader
+            var permission = chat.ChatType == ChatType.Announcement
+                ? PermissionLevel.Reader
+                : PermissionLevel.Member;
+
+            var member = await memberRepository.AddMemberToChatAsync(chat.Id, new ChatMember
+            {
+                MemberId        = userId,
+                JoinedAt        = DateTimeOffset.UtcNow.Date,
+                PermissionLevel = permission
+            });
+            await notificationService.NotifyMemberAddedAsync(chat.Id, member.ToDto());
+        }
     }
 }

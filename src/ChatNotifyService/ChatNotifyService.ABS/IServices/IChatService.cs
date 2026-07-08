@@ -26,6 +26,13 @@ public interface IChatService
     Task<ChatMember?> UpdateChatMemberAsync(MemberDtoShort updatedChatMember);
     
     Task<bool> RemoveMemberFromChatAsync(Guid chatId, Guid memberId);
-    
+
     Task<bool> RemoveMemberFromChatsAsync(Guid spaceId, Guid memberId);
+
+    /// <summary>
+    /// Automatically adds the new space member to every auto-join chat in the space.
+    /// General chats → joined as Member; Announcement chats → joined as Reader.
+    /// Skips chats the user already belongs to.
+    /// </summary>
+    Task AddMemberToAutoJoinChatsAsync(Guid spaceId, Guid userId);
 }

@@ -46,6 +46,7 @@ public static class Program
             .AddEndpointsApiExplorer();
 
         var app = builder.Build();
+
         if (app.Environment.IsDevelopment())
         {
             app.UseSwaggerWithUi();

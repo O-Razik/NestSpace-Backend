@@ -1,5 +1,7 @@
 using ChatNotifyService.ABS.Dtos;
+using ChatNotifyService.ABS.Enums;
 using ChatNotifyService.ABS.IServices;
+using ChatNotifyService.ABS.Models;
 using ChatNotifyService.API.Helpers;
 using ChatNotifyService.BLL.Helpers;
 using ChatNotifyService.BLL.Mappers;
@@ -13,6 +15,7 @@ namespace ChatNotifyService.API.Controllers;
 [ApiController]
 public class MessageController(
     IMessageService messageService,
+    IChatService chatService,
     GetUserHelper getUserHelper) : ControllerBase
 {
     [HttpGet("all")]
@@ -65,7 +68,24 @@ public class MessageController(
         Guard.AgainstEmptyGuid(chatId);
         Guard.AgainstNull(createDto);
         createDto.SenderId = getUserHelper.GetCurrentUserId();
-        createDto.ChatId = chatId;
+        createDto.ChatId   = chatId;
+
+        // Readers can never send messages
+        var member = await getUserHelper.CheckUserInChatAsync(chatId);
+        if (member.PermissionLevel == PermissionLevel.Reader)
+        {
+            return Forbid();
+        }
+
+        // In Announcement chats only Moderators and above can send messages
+        if (member.PermissionLevel < PermissionLevel.Moderator)
+        {
+            var chat = await chatService.GetChatByIdAsync(chatId, createDto.SenderId);
+            if (chat?.ChatType == ChatType.Announcement)
+            {
+                return Forbid();
+            }
+        }
 
         var created = await messageService.SendMessageAsync(createDto);
         return Ok(created.ToDto());
