@@ -252,9 +252,9 @@ https://github.com/O-Razik/NestSpace-Frontend
 
 ---
 
-# License
+## License
 
-This project is licensed under the MIT License.
+This project is provided for educational and portfolio purposes only.
 
 ---
 
@@ -454,8 +454,10 @@ NestSpace-Backend
 
 ---
 
-# Репозиторій Frontend
+## Репозиторій Frontend
 
 https://github.com/O-Razik/NestSpace-Frontend
 
----
+## Ліцензія
+
+Проєкт створений для навчальних та демонстраційних цілей.
