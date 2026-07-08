@@ -1,3 +1,4 @@
+using ChatNotifyService.ABS.Enums;
 using ChatNotifyService.ABS.IRepositories;
 using ChatNotifyService.ABS.Models;
 using ChatNotifyService.DAL.Data;
@@ -10,9 +11,17 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
     public async Task<IEnumerable<Chat>> GetAllAsync(Guid spaceId, Guid memberId)
     {
         return await context.Chats
-            .Find(c => 
-                c.SpaceId == spaceId && 
+            .Find(c =>
+                c.SpaceId == spaceId &&
                 c.Members.Any(m => m.MemberId == memberId))
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<Chat>> GetAutoJoinChatsAsync(Guid spaceId)
+    {
+        return await context.Chats
+            .Find(c => c.SpaceId == spaceId &&
+                       (c.ChatType == ChatType.General || c.ChatType == ChatType.Announcement))
             .ToListAsync();
     }
 
@@ -41,7 +50,8 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
     public async Task<Chat?> UpdateAsync(Chat chat)
     {
         var updateDefinition = Builders<Chat>.Update
-            .Set(c => c.Name, chat.Name);
+            .Set(c => c.Name, chat.Name)
+            .Set(c => c.ChatType, chat.ChatType);
 
         var options = new FindOneAndUpdateOptions<Chat>
         {
@@ -49,8 +59,8 @@ public class ChatRepository(ChatNotifyDbContext context) : IChatRepository
         };
 
         return await context.Chats.FindOneAndUpdateAsync(
-            c => c.Id == chat.Id, 
-            updateDefinition, 
+            c => c.Id == chat.Id,
+            updateDefinition,
             options);
     }
 

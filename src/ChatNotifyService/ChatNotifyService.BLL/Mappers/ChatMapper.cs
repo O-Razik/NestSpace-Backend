@@ -11,11 +11,11 @@ public static class ChatMapper
         Guard.AgainstNull(source);
         return new ChatDto
         {
-            Id = source.Id,
-            SpaceId = source.SpaceId,
-            Name = source.Name,
-            Members = source.Members
-                .Select(m => m.ToDto()).ToList()
+            Id       = source.Id,
+            SpaceId  = source.SpaceId,
+            Name     = source.Name,
+            ChatType = source.ChatType,
+            Members  = source.Members.Select(m => m.ToDto()).ToList()
         };
     }
 
@@ -23,9 +23,10 @@ public static class ChatMapper
     {
         return new ChatDtoShort
         {
-            Id = source.Id,
-            SpaceId = source.SpaceId,
-            Name = source.Name
+            Id       = source.Id,
+            SpaceId  = source.SpaceId,
+            Name     = source.Name,
+            ChatType = source.ChatType
         };
     }
 
@@ -33,43 +34,40 @@ public static class ChatMapper
     {
         return new Chat
         {
-            Id = dto.Id,
-            SpaceId = dto.SpaceId,
-            Name = dto.Name
+            Id       = dto.Id,
+            SpaceId  = dto.SpaceId,
+            Name     = dto.Name,
+            ChatType = dto.ChatType
         };
     }
-    
+
     public static Chat ToEntity(this ChatCreateDto dto)
     {
         Guard.AgainstNull(dto);
         return new Chat
         {
-            Id = Guid.NewGuid(),
-            SpaceId = dto.SpaceId,
-            Name = dto.Name,
-            Members = dto.Members
-                .Select(memberDto =>
-                {
-                    var member = new ChatMember
-                    {
-                        MemberId = memberDto.MemberId,
-                        PermissionLevel = memberDto.PermissionLevel
-                    };
-                    return member;
-                }).ToList()
+            Id       = Guid.NewGuid(),
+            SpaceId  = dto.SpaceId,
+            Name     = dto.Name,
+            ChatType = dto.ChatType,
+            Members  = dto.Members.Select(memberDto => new ChatMember
+            {
+                MemberId        = memberDto.MemberId,
+                PermissionLevel = memberDto.PermissionLevel
+            }).ToList()
         };
     }
-    
+
     public static Chat ToEntity(this ChatDto dto)
     {
         Guard.AgainstNull(dto);
         return new Chat
         {
-            Id = dto.Id,
-            SpaceId = dto.SpaceId,
-            Name = dto.Name,
-            Members = dto.Members
-                .Select(m => m.ToEntity()).ToList()
+            Id       = dto.Id,
+            SpaceId  = dto.SpaceId,
+            Name     = dto.Name,
+            ChatType = dto.ChatType,
+            Members  = dto.Members.Select(m => m.ToEntity()).ToList()
         };
     }
 }
